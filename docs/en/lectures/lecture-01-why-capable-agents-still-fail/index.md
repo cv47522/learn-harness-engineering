@@ -45,6 +45,7 @@ There is really only one core principle: **When things fail, don't swap the mode
 What does this look like in practice? Attribute every failure to a specific layer. Don't just say "the model isn't good enough." Ask yourself: was the task unclear? Was context insufficient? Were there no verification methods? Map each failure to one of the five defense layers — task specification, context provision, execution environment, verification feedback, state management. Build this habit, and you'll find "the model isn't good enough" appearing less and less in your logs.
 
 Then, write an explicit Definition of Done for every task. Don't say "add a search feature." Spell it out:
+
 ```
 Completion criteria:
 - New endpoint GET /api/search?q=xxx

@@ -58,6 +58,7 @@ flowchart LR
 **State subsystem**: Long tasks must have progress tracking. Use a simple `PROGRESS.md` file recording: what is done, what is in progress, what is blocked. Update before each session ends; read when the next session starts.
 
 **Feedback subsystem**: This is the highest-ROI subsystem. Explicitly list verification commands in `AGENTS.md`:
+
 ```
 Verification commands:
 - Tests: pytest tests/ -x
