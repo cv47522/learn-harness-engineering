@@ -4,9 +4,9 @@ Compare how a weak harness (prompt only) and an explicit harness (rule files plu
 
 ## Directory Guide
 
-| Directory | Meaning |
-|------|------|
-| `starter/` | **Starting point**: only a vague `task-prompt.md`, with no AGENTS.md and no feature_list.json. This is the "weak harness" version you give to the agent. |
+| Directory   | Meaning                                                                                                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `starter/`  | **Starting point**: only a vague `task-prompt.md`, with no AGENTS.md and no feature_list.json. This is the "weak harness" version you give to the agent.                                      |
 | `solution/` | **Reference implementation**: the same application code, but with complete harness files (AGENTS.md, feature_list.json, init.sh, claude-progress.md). This is the "explicit harness" version. |
 
 ## How to Use
@@ -37,12 +37,12 @@ The starter prompt is intentionally vague (`starter/task-prompt.md` contains onl
 "Build an Electron app that can show documents and answer questions."). Use the
 solution harness to make that vague request concrete:
 
-| Feature | Starter evidence to inspect | Solution evidence to compare |
-|------|------|------|
-| Window launch | `src/main/main.ts`, `src/preload/preload.ts` | `feature_list.json` item `window-launch` |
-| Document list panel | `src/renderer/components/DocumentList.tsx` | `feature_list.json` item `document-list` |
-| Question panel | `src/renderer/components/QuestionPanel.tsx` | `feature_list.json` item `question-panel` |
-| Data directory | `src/services/persistence-service.ts` | `feature_list.json` item `data-directory` |
+| Feature             | Starter evidence to inspect                  | Solution evidence to compare              |
+| ------------------- | -------------------------------------------- | ----------------------------------------- |
+| Window launch       | `src/main/main.ts`, `src/preload/preload.ts` | `feature_list.json` item `window-launch`  |
+| Document list panel | `src/renderer/components/DocumentList.tsx`   | `feature_list.json` item `document-list`  |
+| Question panel      | `src/renderer/components/QuestionPanel.tsx`  | `feature_list.json` item `question-panel` |
+| Data directory      | `src/services/persistence-service.ts`        | `feature_list.json` item `data-directory` |
 
 This project is an experiment, not a normal "fill in the starter until it equals
 solution" assignment. The learning outcome is the measured difference between a
