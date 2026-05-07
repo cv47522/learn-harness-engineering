@@ -53,7 +53,7 @@ export interface AppStatus {
   documentsLoaded: number;
   indexStatus: 'idle' | 'indexing' | 'ready' | 'error';
   lastActivity: string;
-  errors?: string[];
+  errors: string[];
 }
 
 export interface IndexStatus {

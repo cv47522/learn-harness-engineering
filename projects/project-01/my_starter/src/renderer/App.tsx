@@ -12,6 +12,7 @@ export function App() {
     documentsLoaded: 0,
     indexStatus: 'idle',
     lastActivity: '',
+    errors: [],
   });
   const [lastResponse, setLastResponse] = useState<QAResponse | null>(null);
 
@@ -24,6 +25,7 @@ export function App() {
         documentsLoaded: indexStatus.totalDocuments,
         indexStatus: indexStatus.status,
         lastActivity: indexStatus.lastIndexed ?? '',
+        errors: [],
       });
     } catch (err) {
       console.error('Failed to refresh documents:', err);
