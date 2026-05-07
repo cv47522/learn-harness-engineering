@@ -23,6 +23,10 @@ export function App() {
         window.knowledgeBase.app.status(),
       ]);
       setDocuments(docs);
+      setSelectedDoc(current => {
+        if (!current) return current;
+        return docs.find(doc => doc.id === current.id) ?? null;
+      });
       setAppStatus({
         documentsLoaded: status.documentsLoaded,
         indexStatus: status.indexStatus,

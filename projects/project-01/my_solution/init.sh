@@ -1,29 +1,22 @@
 #!/usr/bin/env bash
-
+# init.sh -- Verify the project builds cleanly before starting work.
+# Run this after cloning or when resuming work.
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$ROOT_DIR"
+echo "=== Project 01 Init ==="
+echo ""
 
-# Replace these commands with the correct commands for your repository.
-INSTALL_CMD=(npm install)
-VERIFY_CMD=(npm test)
-START_CMD=(npm run dev)
+echo "[1/3] Installing dependencies..."
+npm install
+echo ""
 
-echo "==> Working directory: $PWD"
-echo "==> Syncing dependencies"
-"${INSTALL_CMD[@]}"
+echo "[2/3] Running type checks..."
+npm run check
+echo ""
 
-echo "==> Running baseline verification"
-"${VERIFY_CMD[@]}"
+echo "[3/3] Building project..."
+npm run build
+echo ""
 
-echo "==> Startup command"
-printf '    %q' "${START_CMD[@]}"
-printf '\n'
-
-if [ "${RUN_START_COMMAND:-0}" = "1" ]; then
-  echo "==> Starting the app"
-  exec "${START_CMD[@]}"
-fi
-
-echo "Set RUN_START_COMMAND=1 if you want init.sh to launch the app directly."
+echo "=== Init complete. All checks passed. ==="
+echo "Run 'npm run dev' to launch the application."

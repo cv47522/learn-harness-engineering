@@ -9,6 +9,7 @@ interface Props {
 export function DocumentDetail({ document, onIndexed }: Props) {
   const [chunks, setChunks] = useState<Chunk[]>([]);
   const [showChunks, setShowChunks] = useState(false);
+  const [indexFeedback, setIndexFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     window.knowledgeBase.indexing.chunks(document.id).then(setChunks);
@@ -45,7 +46,8 @@ export function DocumentDetail({ document, onIndexed }: Props) {
         {document.status !== 'indexed' && (
           <button
             onClick={async () => {
-              await window.knowledgeBase.indexing.start(document.id);
+              const status = await window.knowledgeBase.indexing.start(document.id);
+              setIndexFeedback(status.status === 'error' ? 'Indexing failed' : 'Document indexed');
               await onIndexed?.();
             }}
             style={{
@@ -62,6 +64,12 @@ export function DocumentDetail({ document, onIndexed }: Props) {
           </button>
         )}
       </div>
+
+      {indexFeedback && (
+        <div style={{ fontSize: '12px', color: '#888', marginBottom: '12px' }}>
+          {indexFeedback}
+        </div>
+      )}
 
       {showChunks && (
         <div>
