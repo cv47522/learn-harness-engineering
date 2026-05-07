@@ -15,6 +15,7 @@ The solution is a **fail-closed registry** with explicit concurrency classificat
 ### Default to Fail-Closed
 
 Tools are **non-concurrent** and **non-read-only** unless explicitly marked safe. This prevents:
+
 - Accidental parallel execution of state-mutating operations
 - Silent data corruption from concurrent writes
 
@@ -39,11 +40,13 @@ The runtime partitions a batch of tool calls into consecutive groups: safe calls
 ### Permission Pipeline has Side Effects
 
 The permission evaluator is **stateful** — it:
+
 - Tracks denials (for audit and rate limiting)
 - Transforms modes (e.g., auto → ask after denial)
 - Updates session state as a side effect
 
 **Strict priority order:**
+
 ```
 Policy (org-wide) → User settings → Project rules → Local overrides → Session grants
 ```
@@ -57,12 +60,12 @@ Policy (org-wide) → User settings → Project rules → Local overrides → Se
 
 ## Tradeoffs
 
-| Decision | Benefit | Cost |
-|---|---|---|
-| Fail-closed defaults | New tools are safe out of the box | Developers must actively opt into concurrency |
-| Per-call classification | Fine-grained control over parallelism | Requires analyzing each call, not just tool registration |
-| Multi-source permission layering | Flexible policy composition | Hard to debug when rules conflict |
-| Stateful evaluator | Can adapt behavior based on history | Not a pure function — harder to test |
+| Decision                         | Benefit                               | Cost                                                     |
+| -------------------------------- | ------------------------------------- | -------------------------------------------------------- |
+| Fail-closed defaults             | New tools are safe out of the box     | Developers must actively opt into concurrency            |
+| Per-call classification          | Fine-grained control over parallelism | Requires analyzing each call, not just tool registration |
+| Multi-source permission layering | Flexible policy composition           | Hard to debug when rules conflict                        |
+| Stateful evaluator               | Can adapt behavior based on history   | Not a pure function — harder to test                     |
 
 ## Implementation Patterns
 
@@ -71,33 +74,33 @@ Policy (org-wide) → User settings → Project rules → Local overrides → Se
 ```typescript
 // Example: Tool registry entry
 interface ToolDefinition {
-  name: string;
-  description: string;
-  handler: (args: any) => Promise<any>;
-  
-  // Safety classification
-  isReadOnly: boolean;       // Default: false
-  isConcurrentSafe: boolean; // Default: false
-  
-  // Optional custom permission logic
-  permissionCheck?: (args: any, context: ToolContext) => PermissionResult;
+	name: string;
+	description: string;
+	handler: (args: any) => Promise<any>;
+
+	// Safety classification
+	isReadOnly: boolean; // Default: false
+	isConcurrentSafe: boolean; // Default: false
+
+	// Optional custom permission logic
+	permissionCheck?: (args: any, context: ToolContext) => PermissionResult;
 }
 
 // Register tools
-registry.register('read_file', {
-  name: 'read_file',
-  description: 'Read contents of a file',
-  handler: readFile,
-  isReadOnly: true,
-  isConcurrentSafe: true,  // Safe to read multiple files in parallel
+registry.register("read_file", {
+	name: "read_file",
+	description: "Read contents of a file",
+	handler: readFile,
+	isReadOnly: true,
+	isConcurrentSafe: true, // Safe to read multiple files in parallel
 });
 
-registry.register('write_file', {
-  name: 'write_file',
-  description: 'Write or overwrite a file',
-  handler: writeFile,
-  isReadOnly: false,
-  isConcurrentSafe: false, // Must run serially to prevent race conditions
+registry.register("write_file", {
+	name: "write_file",
+	description: "Write or overwrite a file",
+	handler: writeFile,
+	isReadOnly: false,
+	isConcurrentSafe: false, // Must run serially to prevent race conditions
 });
 ```
 
@@ -106,28 +109,27 @@ registry.register('write_file', {
 ```typescript
 // Permission evaluation order
 async function evaluatePermission(
-  toolCall: ToolCall,
-  context: PermissionContext
+	toolCall: ToolCall,
+	context: PermissionContext,
 ): Promise<PermissionResult> {
-  
-  // 1. Policy rules (highest priority, org-wide)
-  const policyResult = await policyEngine.check(toolCall, context);
-  if (policyResult !== 'defer') return policyResult;
-  
-  // 2. User settings
-  const userResult = await userSettings.check(toolCall, context);
-  if (userResult !== 'defer') return userResult;
-  
-  // 3. Project rules
-  const projectResult = await projectRules.check(toolCall, context);
-  if (projectResult !== 'defer') return projectResult;
-  
-  // 4. Local overrides
-  const localResult = await localOverrides.check(toolCall, context);
-  if (localResult !== 'defer') return localResult;
-  
-  // 5. Session grants (lowest priority)
-  return sessionGrants.check(toolCall, context);
+	// 1. Policy rules (highest priority, org-wide)
+	const policyResult = await policyEngine.check(toolCall, context);
+	if (policyResult !== "defer") return policyResult;
+
+	// 2. User settings
+	const userResult = await userSettings.check(toolCall, context);
+	if (userResult !== "defer") return userResult;
+
+	// 3. Project rules
+	const projectResult = await projectRules.check(toolCall, context);
+	if (projectResult !== "defer") return projectResult;
+
+	// 4. Local overrides
+	const localResult = await localOverrides.check(toolCall, context);
+	if (localResult !== "defer") return localResult;
+
+	// 5. Session grants (lowest priority)
+	return sessionGrants.check(toolCall, context);
 }
 ```
 
@@ -174,17 +176,20 @@ Before enabling a new tool:
 **Tool name**: [e.g., execute_shell]
 
 ### Classification
+
 - [ ] Determined if read-only (true / false / depends on args)
 - [ ] Determined if concurrent-safe (true / false / depends on args)
 - [ ] Documented unsafe input patterns
 
 ### Permission Requirements
+
 - [ ] Default mode set to "ask" or "deny"
 - [ ] Bypass-immune paths/commands defined
 - [ ] Custom permission logic implemented (if needed)
 - [ ] Audit logging enabled
 
 ### Testing
+
 - [ ] Tested with safe inputs (should auto-approve)
 - [ ] Tested with unsafe inputs (should ask/deny)
 - [ ] Tested concurrent execution (should serialize if unsafe)
@@ -194,6 +199,7 @@ Before enabling a new tool:
 ## Evidence
 
 Tool registry and safety patterns are observed in production agent runtimes including:
+
 - Claude Code's tool registry with explicit concurrency flags
 - Multi-source permission evaluation (settings → project → session)
 - Protected path/command lists that bypass auto-approve modes

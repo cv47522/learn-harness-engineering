@@ -17,13 +17,13 @@ Not for model selection, prompt tuning in isolation, chat UI design, or general 
 
 Every useful coding-agent harness has five subsystems:
 
-| Subsystem | Minimal artifact | Purpose |
-|---|---|---|
-| Instructions | `AGENTS.md` or `CLAUDE.md` | Startup path, working rules, definition of done |
-| State | `feature_list.json`, `progress.md` | Current feature, status, evidence, next step |
-| Verification | `init.sh` or documented commands | Tests/checks the agent must run before claiming done |
-| Scope | Feature dependencies and done criteria | Prevents overreach and half-finished work |
-| Lifecycle | `session-handoff.md`, end-of-session routine | Makes the next session restartable |
+| Subsystem    | Minimal artifact                             | Purpose                                              |
+| ------------ | -------------------------------------------- | ---------------------------------------------------- |
+| Instructions | `AGENTS.md` or `CLAUDE.md`                   | Startup path, working rules, definition of done      |
+| State        | `feature_list.json`, `progress.md`           | Current feature, status, evidence, next step         |
+| Verification | `init.sh` or documented commands             | Tests/checks the agent must run before claiming done |
+| Scope        | Feature dependencies and done criteria       | Prevents overreach and half-finished work            |
+| Lifecycle    | `session-handoff.md`, end-of-session routine | Makes the next session restartable                   |
 
 ## First Move
 

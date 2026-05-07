@@ -5,7 +5,10 @@
   "license": "MIT",
   "author": "Learn Harness Engineering",
   "repository": "https://github.com/walkinglabs/learn-harness-engineering",
-  "languages": ["en", "zh"],
+  "languages": [
+    "en",
+    "zh"
+  ],
   "compatibility": {
     "minCliVersion": "0.1.0",
     "agents": [

@@ -62,6 +62,7 @@ Required checks:
 ## Escalation
 
 If you encounter:
+
 - **Architecture decisions**: Consult project architecture docs if present, otherwise ask user
 - **Unclear requirements**: Check product/requirements docs if present, otherwise ask user
 - **Repeated test failures**: Update progress, flag for human review
