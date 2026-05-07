@@ -57,6 +57,21 @@ describe('DocumentService', () => {
     expect(service.listDocuments()).toHaveLength(2);
   });
 
+  it('refreshes changed files during a later scan', () => {
+    const guidePath = path.join(sourceDir, 'guide.md');
+    fs.writeFileSync(guidePath, '# Guide\n', 'utf-8');
+
+    const firstScan = service.scanFolder(sourceDir);
+    expect(firstScan).toEqual({ imported: 1, skipped: 0, errors: [] });
+    expect(service.getDocumentContent(service.listDocuments()[0].id)).toBe('# Guide\n');
+
+    fs.writeFileSync(guidePath, '# Guide updated\n\nMore content\n', 'utf-8');
+
+    const secondScan = service.scanFolder(sourceDir);
+    expect(secondScan).toEqual({ imported: 1, skipped: 0, errors: [] });
+    expect(service.getDocumentContent(service.listDocuments()[0].id)).toBe('# Guide updated\n\nMore content\n');
+  });
+
   it('returns scan errors for missing or non-directory paths', () => {
     const missingPath = path.join(sourceDir, 'missing');
     const filePath = path.join(sourceDir, 'guide.md');

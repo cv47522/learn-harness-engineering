@@ -5,6 +5,7 @@ export interface Document {
   title: string;
   filename: string;
   sourcePath?: string;
+  sourceModifiedAt?: string;
   importedAt: string;
   size: number;
   status: 'imported' | 'indexing' | 'indexed' | 'error';

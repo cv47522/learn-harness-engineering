@@ -45,6 +45,7 @@ export class DocumentService {
       title: filename.replace(/\.[^.]+$/, ''),
       filename,
       sourcePath,
+      sourceModifiedAt: stats.mtime.toISOString(),
       importedAt: new Date().toISOString(),
       size: stats.size,
       status: 'imported',
@@ -86,10 +87,10 @@ export class DocumentService {
       return result;
     }
 
-    const importedSourcePaths = new Set(
+    const documentsByPath = new Map(
       this.listDocuments()
-        .map(doc => (doc.sourcePath ? path.resolve(doc.sourcePath) : undefined))
-        .filter((sourcePath): sourcePath is string => sourcePath !== undefined)
+        .filter(doc => doc.sourcePath)
+        .map(doc => [path.resolve(doc.sourcePath as string), doc] as const)
     );
 
     let entries: fs.Dirent[];
@@ -109,13 +110,25 @@ export class DocumentService {
         result.skipped += 1;
         continue;
       }
-      if (importedSourcePaths.has(filePath)) {
-        continue;
-      }
 
       try {
-        this.importDocument(filePath);
-        importedSourcePaths.add(filePath);
+        const existing = documentsByPath.get(filePath);
+        if (existing) {
+          const stats = fs.statSync(filePath);
+          const sourceModifiedAt = stats.mtime.toISOString();
+          if (
+            existing.size === stats.size &&
+            existing.sourceModifiedAt === sourceModifiedAt
+          ) {
+            continue;
+          }
+
+          this.refreshImportedDocument(existing.id, filePath, stats);
+          documentsByPath.set(filePath, this.getDocument(existing.id)!);
+        } else {
+          this.importDocument(filePath);
+        }
+
         result.imported += 1;
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -162,6 +175,32 @@ export class DocumentService {
     const updated = docs.filter(d => d.id !== id);
     this.persistence.writeJson(DOCUMENTS_META, updated);
     return true;
+  }
+
+  private refreshImportedDocument(documentId: string, sourcePath: string, stats: fs.Stats): void {
+    const filename = path.basename(sourcePath);
+    const content = fs.readFileSync(sourcePath, 'utf-8');
+    const docs = this.listDocuments();
+    const index = docs.findIndex(doc => doc.id === documentId);
+    if (index === -1) return;
+
+    this.persistence.copyFileToDocuments(sourcePath, filename);
+    this.persistence.writeText(`content/${documentId}.txt`, content);
+    this.deleteRelativeFile(`chunks/${documentId}.json`);
+    this.removeIndexMetadata(documentId);
+
+    docs[index] = {
+      ...docs[index],
+      title: filename.replace(/\.[^.]+$/, ''),
+      filename,
+      sourcePath: path.resolve(sourcePath),
+      sourceModifiedAt: stats.mtime.toISOString(),
+      importedAt: new Date().toISOString(),
+      size: stats.size,
+      status: 'imported',
+      chunks: undefined,
+    };
+    this.persistence.writeJson(DOCUMENTS_META, docs);
   }
 
   private deleteRelativeFile(relativePath: string): void {
