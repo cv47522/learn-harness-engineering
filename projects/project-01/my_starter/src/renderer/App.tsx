@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DocumentDetail } from './components/DocumentDetail';
 import { DocumentList } from './components/DocumentList';
 import { QuestionPanel } from './components/QuestionPanel';
@@ -50,11 +50,16 @@ export function App() {
     lastActivity: '',
     errors: [],
   });
+  const refreshRequestId = useRef(0);
 
   const refreshWorkspace = useCallback(
     async (selectedId: string | null = selectedDoc?.id ?? null) => {
       try {
+        const requestId = ++refreshRequestId.current;
         const snapshot = await loadWorkspaceSnapshot(window.knowledgeBase, selectedId);
+        if (requestId !== refreshRequestId.current) {
+          return;
+        }
         setDocuments(snapshot.documents);
         setSelectedDoc(snapshot.selectedDoc);
         setSelectedContent(snapshot.selectedContent);

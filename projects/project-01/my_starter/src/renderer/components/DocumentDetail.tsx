@@ -32,7 +32,7 @@ export function DocumentDetail({ document, content, onIndexed }: Props) {
     return () => {
       active = false;
     };
-  }, [document.id]);
+  }, [document.id, document.status, document.chunks, content]);
 
   return (
     <div
