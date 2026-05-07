@@ -6,6 +6,7 @@ export interface Document {
   filename: string;
   sourcePath?: string;
   sourceModifiedAt?: string;
+  sourceHash?: string;
   importedAt: string;
   size: number;
   status: 'imported' | 'indexing' | 'indexed' | 'error';

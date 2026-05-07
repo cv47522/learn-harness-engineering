@@ -13,7 +13,8 @@ export function DocumentDetail({ document, onIndexed }: Props) {
 
   useEffect(() => {
     window.knowledgeBase.indexing.chunks(document.id).then(setChunks);
-  }, [document.id]);
+    setIndexFeedback(null);
+  }, [document.id, document.status, document.chunks]);
 
   return (
     <div>

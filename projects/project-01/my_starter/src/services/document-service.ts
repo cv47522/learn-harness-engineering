@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as crypto from 'crypto';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { Document, FolderScanResult } from '../shared/types';
@@ -39,6 +40,7 @@ export class DocumentService {
     const filename = path.basename(sourcePath);
     const content = fs.readFileSync(sourcePath, 'utf-8');
     const stats = fs.statSync(sourcePath);
+    const sourceHash = this.computeSourceHash(content);
 
     const doc: Document = {
       id: uuidv4(),
@@ -46,6 +48,7 @@ export class DocumentService {
       filename,
       sourcePath,
       sourceModifiedAt: stats.mtime.toISOString(),
+      sourceHash,
       importedAt: new Date().toISOString(),
       size: stats.size,
       status: 'imported',
@@ -112,18 +115,16 @@ export class DocumentService {
       }
 
       try {
+        const content = fs.readFileSync(filePath, 'utf-8');
+        const stats = fs.statSync(filePath);
+        const sourceHash = this.computeSourceHash(content);
         const existing = documentsByPath.get(filePath);
         if (existing) {
-          const stats = fs.statSync(filePath);
-          const sourceModifiedAt = stats.mtime.toISOString();
-          if (
-            existing.size === stats.size &&
-            existing.sourceModifiedAt === sourceModifiedAt
-          ) {
+          if (existing.sourceHash === sourceHash) {
             continue;
           }
 
-          this.refreshImportedDocument(existing.id, filePath, stats);
+          this.refreshImportedDocument(existing.id, filePath, content, stats, sourceHash);
           documentsByPath.set(filePath, this.getDocument(existing.id)!);
         } else {
           this.importDocument(filePath);
@@ -177,9 +178,14 @@ export class DocumentService {
     return true;
   }
 
-  private refreshImportedDocument(documentId: string, sourcePath: string, stats: fs.Stats): void {
+  private refreshImportedDocument(
+    documentId: string,
+    sourcePath: string,
+    content: string,
+    stats: fs.Stats,
+    sourceHash: string
+  ): void {
     const filename = path.basename(sourcePath);
-    const content = fs.readFileSync(sourcePath, 'utf-8');
     const docs = this.listDocuments();
     const index = docs.findIndex(doc => doc.id === documentId);
     if (index === -1) return;
@@ -195,6 +201,7 @@ export class DocumentService {
       filename,
       sourcePath: path.resolve(sourcePath),
       sourceModifiedAt: stats.mtime.toISOString(),
+      sourceHash,
       importedAt: new Date().toISOString(),
       size: stats.size,
       status: 'imported',
@@ -216,5 +223,9 @@ export class DocumentService {
 
     delete indexMeta[documentId];
     this.persistence.writeJson('index-meta.json', indexMeta);
+  }
+
+  private computeSourceHash(content: string): string {
+    return crypto.createHash('sha256').update(content).digest('hex');
   }
 }
