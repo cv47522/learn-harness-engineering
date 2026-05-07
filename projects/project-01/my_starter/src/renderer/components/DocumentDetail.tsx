@@ -1,100 +1,179 @@
 import { useEffect, useState } from 'react';
-import type { Document, Chunk } from '../../shared/types';
+import type { Chunk, Document } from '../../shared/types';
 
 interface Props {
   document: Document;
+  content: string | null;
   onIndexed?: () => Promise<void> | void;
 }
 
-export function DocumentDetail({ document, onIndexed }: Props) {
+export function DocumentDetail({ document, content, onIndexed }: Props) {
   const [chunks, setChunks] = useState<Chunk[]>([]);
   const [showChunks, setShowChunks] = useState(false);
   const [indexFeedback, setIndexFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    window.knowledgeBase.indexing.chunks(document.id).then(setChunks);
+    let active = true;
+    setChunks([]);
+    setShowChunks(false);
     setIndexFeedback(null);
-  }, [document.id, document.status, document.chunks]);
+
+    void window.knowledgeBase.indexing
+      .chunks(document.id)
+      .then(documentChunks => {
+        if (active) {
+          setChunks(documentChunks);
+        }
+      })
+      .catch(err => {
+        console.error('Failed to load document chunks:', err);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [document.id]);
 
   return (
-    <div>
-      <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '8px' }}>
-        {document.title}
-      </h2>
-      <div style={{ fontSize: '13px', color: '#888', marginBottom: '16px' }}>
-        <div>Filename: {document.filename}</div>
-        <div>Imported: {new Date(document.importedAt).toLocaleString()}</div>
-        <div>Size: {(document.size / 1024).toFixed(1)} KB</div>
-        <div>Status: {document.status}</div>
-        {document.chunks !== undefined && <div>Chunks: {document.chunks}</div>}
-      </div>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '14px',
+        height: '100%',
+        minHeight: 0,
+      }}
+    >
+      <section
+        style={{
+          padding: '16px',
+          border: '1px solid #23304a',
+          borderRadius: '8px',
+          background: '#11192c',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'start', justifyContent: 'space-between', gap: '16px' }}>
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{ margin: 0, fontSize: '20px', lineHeight: 1.3, color: '#f8fafc' }}>
+              {document.title}
+            </h2>
+            <div style={{ marginTop: '8px', fontSize: '12px', color: '#94a3b8', lineHeight: 1.6 }}>
+              <div>Filename: {document.filename}</div>
+              <div>Imported: {new Date(document.importedAt).toLocaleString()}</div>
+              <div>Size: {(document.size / 1024).toFixed(1)} KB</div>
+              <div>Status: {document.status}</div>
+              {document.chunks !== undefined && <div>Chunks: {document.chunks}</div>}
+            </div>
+          </div>
 
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
-        <button
-          onClick={() => setShowChunks(!showChunks)}
-          style={{
-            padding: '6px 12px',
-            background: '#0f3460',
-            color: '#e0e0e0',
-            border: '1px solid #1a1a4e',
-            borderRadius: '4px',
-            cursor: 'pointer',
-            fontSize: '12px',
-          }}
-        >
-          {showChunks ? 'Hide' : 'Show'} Chunks ({chunks.length})
-        </button>
-        {document.status !== 'indexed' && (
-          <button
-            onClick={async () => {
-              const status = await window.knowledgeBase.indexing.start(document.id);
-              setIndexFeedback(status.status === 'error' ? 'Indexing failed' : 'Document indexed');
-              await onIndexed?.();
-            }}
-            style={{
-              padding: '6px 12px',
-              background: '#533483',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '12px',
-            }}
-          >
-            Index Document
-          </button>
-        )}
-      </div>
-
-      {indexFeedback && (
-        <div style={{ fontSize: '12px', color: '#888', marginBottom: '12px' }}>
-          {indexFeedback}
-        </div>
-      )}
-
-      {showChunks && (
-        <div>
-          {chunks.map(chunk => (
-            <div
-              key={chunk.id}
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <button
+              onClick={() => setShowChunks(value => !value)}
               style={{
-                padding: '10px',
-                marginBottom: '8px',
-                background: '#1a1a3e',
-                borderRadius: '4px',
-                borderLeft: '3px solid #533483',
-                fontSize: '13px',
-                lineHeight: 1.5,
+                padding: '7px 12px',
+                background: '#1e293b',
+                color: '#e2e8f0',
+                border: '1px solid #334155',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '12px',
+                fontWeight: 600,
               }}
             >
-              <div style={{ fontSize: '11px', color: '#888', marginBottom: '4px' }}>
-                Chunk {chunk.index} ({chunk.metadata.charCount} chars)
-              </div>
-              {chunk.content}
-            </div>
-          ))}
+              {showChunks ? 'Hide' : 'Show'} chunks ({chunks.length})
+            </button>
+            {document.status !== 'indexed' && (
+              <button
+                onClick={async () => {
+                  const status = await window.knowledgeBase.indexing.start(document.id);
+                  setIndexFeedback(
+                    status.status === 'error' ? 'Indexing failed' : 'Indexing started'
+                  );
+                  await onIndexed?.();
+                }}
+                style={{
+                  padding: '7px 12px',
+                  background: '#4f46e5',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                }}
+              >
+                Index document
+              </button>
+            )}
+          </div>
         </div>
-      )}
+
+        {indexFeedback && (
+          <div style={{ marginTop: '12px', fontSize: '12px', color: '#cbd5e1' }}>
+            {indexFeedback}
+          </div>
+        )}
+      </section>
+
+      <section
+        style={{
+          flex: 1,
+          minHeight: 0,
+          border: '1px solid #23304a',
+          borderRadius: '8px',
+          background: '#0b1220',
+          overflow: 'auto',
+          padding: '16px',
+        }}
+      >
+        <div style={{ color: '#94a3b8', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0 }}>
+          Document content
+        </div>
+        <div
+          style={{
+            marginTop: '12px',
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-word',
+            fontSize: '13px',
+            lineHeight: 1.7,
+            color: content ? '#e5e7eb' : '#94a3b8',
+          }}
+        >
+          {content ?? 'No content is available for this document.'}
+        </div>
+
+        {showChunks && (
+          <div style={{ marginTop: '20px' }}>
+            <div style={{ marginBottom: '10px', color: '#94a3b8', fontSize: '11px', textTransform: 'uppercase' }}>
+              Indexed chunks
+            </div>
+            <div style={{ display: 'grid', gap: '10px' }}>
+              {chunks.length === 0 ? (
+                <div style={{ color: '#94a3b8', fontSize: '12px' }}>No chunks available yet.</div>
+              ) : (
+                chunks.map(chunk => (
+                  <article
+                    key={chunk.id}
+                    style={{
+                      padding: '12px',
+                      background: '#11192c',
+                      border: '1px solid #23304a',
+                      borderRadius: '6px',
+                    }}
+                  >
+                    <div style={{ marginBottom: '8px', fontSize: '11px', color: '#94a3b8' }}>
+                      Chunk {chunk.index} {chunk.metadata.charCount ? `• ${chunk.metadata.charCount} chars` : ''}
+                    </div>
+                    <div style={{ fontSize: '13px', lineHeight: 1.6, color: '#e5e7eb', whiteSpace: 'pre-wrap' }}>
+                      {chunk.content}
+                    </div>
+                  </article>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

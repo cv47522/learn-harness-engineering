@@ -1,169 +1,258 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { DocumentDetail } from './components/DocumentDetail';
 import { DocumentList } from './components/DocumentList';
 import { QuestionPanel } from './components/QuestionPanel';
-import { DocumentDetail } from './components/DocumentDetail';
 import { StatusBar } from './components/StatusBar';
-import type { Document, AppStatus, QAResponse } from '../shared/types';
+import type { AppStatus, Document, QAHistory, QAResponse } from '../shared/types';
+
+interface KnowledgeBaseApi {
+  documents: {
+    list: () => Promise<Document[]>;
+    content: (id: string) => Promise<string | null>;
+  };
+  qa: {
+    history: () => Promise<QAHistory[]>;
+  };
+  app: {
+    status: () => Promise<AppStatus>;
+  };
+}
+
+export async function loadWorkspaceSnapshot(api: KnowledgeBaseApi, selectedId: string | null) {
+  const [documents, appStatus, qaHistory] = await Promise.all([
+    api.documents.list(),
+    api.app.status(),
+    api.qa.history(),
+  ]);
+
+  const selectedDoc = selectedId ? documents.find(doc => doc.id === selectedId) ?? null : null;
+  const selectedContent = selectedDoc ? await api.documents.content(selectedDoc.id) : null;
+
+  return {
+    documents,
+    selectedDoc,
+    selectedContent,
+    qaHistory,
+    appStatus,
+  };
+}
 
 export function App() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [selectedDoc, setSelectedDoc] = useState<Document | null>(null);
+  const [selectedContent, setSelectedContent] = useState<string | null>(null);
+  const [qaHistory, setQaHistory] = useState<QAHistory[]>([]);
+  const [lastResponse, setLastResponse] = useState<QAResponse | null>(null);
+  const [isAsking, setIsAsking] = useState(false);
   const [appStatus, setAppStatus] = useState<AppStatus>({
     documentsLoaded: 0,
     indexStatus: 'idle',
     lastActivity: '',
     errors: [],
   });
-  const [lastResponse, setLastResponse] = useState<QAResponse | null>(null);
 
-  const refreshDocuments = useCallback(async () => {
+  const refreshWorkspace = useCallback(
+    async (selectedId: string | null = selectedDoc?.id ?? null) => {
+      try {
+        const snapshot = await loadWorkspaceSnapshot(window.knowledgeBase, selectedId);
+        setDocuments(snapshot.documents);
+        setSelectedDoc(snapshot.selectedDoc);
+        setSelectedContent(snapshot.selectedContent);
+        setQaHistory(snapshot.qaHistory);
+        setAppStatus(snapshot.appStatus);
+      } catch (err) {
+        console.error('Failed to refresh workspace:', err);
+      }
+    },
+    [selectedDoc?.id]
+  );
+
+  const selectDocumentById = useCallback(async (documentId: string) => {
     try {
-      const [docs, status] = await Promise.all([
-        window.knowledgeBase.documents.list(),
-        window.knowledgeBase.app.status(),
-      ]);
-      setDocuments(docs);
-      setSelectedDoc(current => {
-        if (!current) return current;
-        return docs.find(doc => doc.id === current.id) ?? null;
-      });
-      setAppStatus({
-        documentsLoaded: status.documentsLoaded,
-        indexStatus: status.indexStatus,
-        lastActivity: status.lastActivity,
-        errors: status.errors,
-      });
+      const resolvedDocument =
+        documents.find(document => document.id === documentId) ??
+        (await window.knowledgeBase.documents.get(documentId));
+
+      if (!resolvedDocument) {
+        return;
+      }
+
+      const content = await window.knowledgeBase.documents.content(resolvedDocument.id);
+      setSelectedDoc(resolvedDocument);
+      setSelectedContent(content);
     } catch (err) {
-      console.error('Failed to refresh documents:', err);
+      console.error('Failed to load selected document:', err);
     }
-  }, []);
+  }, [documents]);
+
+  const handleSelectDocument = useCallback(
+    (document: Document) => {
+      void selectDocumentById(document.id);
+    },
+    [selectDocumentById]
+  );
+
+  const handleSelectCitation = useCallback((documentId: string) => {
+    void selectDocumentById(documentId);
+  }, [selectDocumentById]);
 
   const handleImport = useCallback(async () => {
-    // In a real app this would open a file dialog.
-    // For the course, we'll trigger import via the dev console or init script.
     console.log('Import triggered - use window.knowledgeBase.documents.import(filePath)');
   }, []);
 
-  const handleSelectDocument = useCallback((doc: Document) => {
-    setSelectedDoc(doc);
-  }, []);
-
   const handleAskQuestion = useCallback(async (question: string) => {
+    setIsAsking(true);
     try {
       const response = await window.knowledgeBase.qa.ask(question);
       setLastResponse(response);
+      setQaHistory(await window.knowledgeBase.qa.history());
     } catch (err) {
       console.error('Q&A failed:', err);
+    } finally {
+      setIsAsking(false);
     }
   }, []);
 
   useEffect(() => {
-    void refreshDocuments();
-  }, [refreshDocuments]);
+    void refreshWorkspace();
+  }, [refreshWorkspace]);
+
+  const selectedDocId = selectedDoc?.id ?? null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
-      <header style={{
-        padding: '12px 20px',
-        background: '#16213e',
-        borderBottom: '1px solid #0f3460',
+    <div
+      style={{
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-      }}>
-        <h1 style={{ fontSize: '18px', fontWeight: 600 }}>Knowledge Base</h1>
-        <button
-          onClick={refreshDocuments}
+        flexDirection: 'column',
+        height: '100vh',
+        background: '#0b1020',
+        color: '#e5e7eb',
+      }}
+    >
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '290px minmax(0, 1fr) 380px',
+          minHeight: 0,
+          flex: 1,
+        }}
+      >
+        <aside
           style={{
-            padding: '6px 14px',
-            background: '#0f3460',
-            color: '#e0e0e0',
-            border: '1px solid #1a1a4e',
-            borderRadius: '4px',
-            cursor: 'pointer',
-            fontSize: '13px',
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: 0,
+            borderRight: '1px solid #23304a',
+            background: '#11192c',
           }}
         >
-          Refresh
-        </button>
-      </header>
+          <div
+            style={{
+              padding: '16px',
+              borderBottom: '1px solid #23304a',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              <div>
+                <div style={{ fontSize: '14px', fontWeight: 600, color: '#f8fafc' }}>Documents</div>
+                <div style={{ fontSize: '12px', color: '#94a3b8' }}>{documents.length} loaded</div>
+              </div>
+              <button
+                onClick={() => void refreshWorkspace(selectedDocId)}
+                style={{
+                  padding: '7px 12px',
+                  background: '#1e293b',
+                  color: '#e2e8f0',
+                  border: '1px solid #334155',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                }}
+              >
+                Refresh
+              </button>
+            </div>
 
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        {/* Left panel: Document list */}
-        <div style={{
-          width: '280px',
-          borderRight: '1px solid #0f3460',
-          display: 'flex',
-          flexDirection: 'column',
-          background: '#16213e',
-        }}>
-          <div style={{
-            padding: '10px 16px',
-            borderBottom: '1px solid #0f3460',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}>
-            <span style={{ fontSize: '13px', fontWeight: 500, color: '#a0a0c0' }}>
-              Documents ({documents.length})
-            </span>
             <button
               onClick={handleImport}
               style={{
-                padding: '4px 10px',
-                background: '#533483',
+                padding: '7px 12px',
+                background: '#4f46e5',
                 color: '#fff',
                 border: 'none',
-                borderRadius: '3px',
+                borderRadius: '6px',
                 cursor: 'pointer',
                 fontSize: '12px',
+                fontWeight: 600,
+                textAlign: 'left',
               }}
             >
-              + Import
+              Import document
             </button>
           </div>
-          <DocumentList
-            documents={documents}
-            onSelect={handleSelectDocument}
-            selectedId={selectedDoc?.id ?? null}
-          />
-        </div>
 
-        {/* Right panel: Document detail + Q&A */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div style={{ flex: 1, overflow: 'auto', padding: '20px' }}>
-            {selectedDoc ? (
-              <DocumentDetail document={selectedDoc} onIndexed={refreshDocuments} />
-            ) : (
-              <div style={{ color: '#666', textAlign: 'center', paddingTop: '40px' }}>
-                Select a document or ask a question to get started
-              </div>
-            )}
-            {lastResponse && (
-              <div style={{
-                marginTop: '16px',
-                padding: '16px',
-                background: '#1a1a3e',
-                borderRadius: '6px',
-                border: '1px solid #0f3460',
-              }}>
-                <div style={{ fontSize: '14px', lineHeight: 1.6 }}>{lastResponse.answer}</div>
-                {lastResponse.citations.length > 0 && (
-                  <div style={{ marginTop: '10px', fontSize: '12px', color: '#8888bb' }}>
-                    <strong>Citations:</strong>
-                    {lastResponse.citations.map((c, i) => (
-                      <div key={i} style={{ marginTop: '4px', paddingLeft: '8px', borderLeft: '2px solid #533483' }}>
-                        {c.documentTitle} (chunk {c.chunkIndex}): {c.excerpt.substring(0, 100)}...
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+          <div style={{ minHeight: 0, flex: 1 }}>
+            <DocumentList
+              documents={documents}
+              onSelect={handleSelectDocument}
+              selectedId={selectedDocId}
+            />
           </div>
+        </aside>
 
-          <QuestionPanel onAsk={handleAskQuestion} />
-        </div>
+        <main
+          style={{
+            minHeight: 0,
+            padding: '16px',
+            borderRight: '1px solid #23304a',
+            background: '#0e1628',
+          }}
+        >
+          {selectedDoc ? (
+            <DocumentDetail
+              document={selectedDoc}
+              content={selectedContent}
+              onIndexed={() => void refreshWorkspace(selectedDoc.id)}
+            />
+          ) : (
+            <div
+              style={{
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: '1px solid #23304a',
+                borderRadius: '8px',
+                background: '#11192c',
+                color: '#94a3b8',
+                padding: '24px',
+                textAlign: 'center',
+              }}
+            >
+              Select a document from the left pane to read its content.
+            </div>
+          )}
+        </main>
+
+        <aside
+          style={{
+            minHeight: 0,
+            padding: '16px',
+            background: '#11192c',
+          }}
+        >
+          <QuestionPanel
+            onAsk={handleAskQuestion}
+            response={lastResponse}
+            history={qaHistory}
+            isAsking={isAsking}
+            onSelectCitation={handleSelectCitation}
+          />
+        </aside>
       </div>
 
       <StatusBar status={appStatus} />
