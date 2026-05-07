@@ -57,6 +57,51 @@ describe('DocumentService', () => {
     expect(service.listDocuments()).toHaveLength(2);
   });
 
+  it('returns scan errors for missing or non-directory paths', () => {
+    const missingPath = path.join(sourceDir, 'missing');
+    const filePath = path.join(sourceDir, 'guide.md');
+    fs.writeFileSync(filePath, '# Guide\n', 'utf-8');
+
+    expect(service.scanFolder(missingPath)).toEqual({
+      imported: 0,
+      skipped: 0,
+      errors: [`Folder not found: ${missingPath}`],
+    });
+    expect(service.scanFolder(filePath)).toEqual({
+      imported: 0,
+      skipped: 0,
+      errors: [`Not a folder: ${filePath}`],
+    });
+  });
+
+  it('returns scan errors when folder entries cannot be read', () => {
+    const unreadableDir = path.join(sourceDir, 'unreadable');
+    fs.mkdirSync(unreadableDir);
+    fs.chmodSync(unreadableDir, 0o000);
+
+    try {
+      const scanResult = service.scanFolder(unreadableDir);
+
+      expect(scanResult.imported).toBe(0);
+      expect(scanResult.skipped).toBe(0);
+      expect(scanResult.errors[0]).toMatch(/^Unable to scan folder: /);
+    } finally {
+      fs.chmodSync(unreadableDir, 0o700);
+    }
+  });
+
+  it('normalizes source paths when importing and scanning for duplicates', () => {
+    fs.writeFileSync(path.join(sourceDir, 'guide.md'), '# Guide\n', 'utf-8');
+    const relativeFilePath = path.relative(process.cwd(), path.join(sourceDir, 'guide.md'));
+
+    const document = service.importDocument(relativeFilePath);
+    const scanResult = service.scanFolder(sourceDir);
+
+    expect(document.sourcePath).toBe(path.resolve(relativeFilePath));
+    expect(scanResult).toEqual({ imported: 0, skipped: 0, errors: [] });
+    expect(service.listDocuments()).toHaveLength(1);
+  });
+
   it('returns stored imported document content', () => {
     const filePath = path.join(sourceDir, 'guide.text');
     fs.writeFileSync(filePath, 'stored document content', 'utf-8');

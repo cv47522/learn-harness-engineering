@@ -27,29 +27,31 @@ export class DocumentService {
 
   /** Import a file from the given path. */
   importDocument(filePath: string): Document {
-    if (!fs.existsSync(filePath)) {
+    const sourcePath = path.resolve(filePath);
+
+    if (!fs.existsSync(sourcePath)) {
       throw new Error(`File not found: ${filePath}`);
     }
-    if (!DocumentService.isSupportedDocument(filePath)) {
+    if (!DocumentService.isSupportedDocument(sourcePath)) {
       throw new Error(`Unsupported document type: ${filePath}`);
     }
 
-    const filename = path.basename(filePath);
-    const content = fs.readFileSync(filePath, 'utf-8');
-    const stats = fs.statSync(filePath);
+    const filename = path.basename(sourcePath);
+    const content = fs.readFileSync(sourcePath, 'utf-8');
+    const stats = fs.statSync(sourcePath);
 
     const doc: Document = {
       id: uuidv4(),
       title: filename.replace(/\.[^.]+$/, ''),
       filename,
-      sourcePath: filePath,
+      sourcePath,
       importedAt: new Date().toISOString(),
       size: stats.size,
       status: 'imported',
     };
 
     // Copy file to data directory
-    this.persistence.copyFileToDocuments(filePath, filename);
+    this.persistence.copyFileToDocuments(sourcePath, filename);
 
     // Store content for indexing
     this.persistence.writeText(`content/${doc.id}.txt`, content);
@@ -70,16 +72,39 @@ export class DocumentService {
       return result;
     }
 
+    let folderStats: fs.Stats;
+    try {
+      folderStats = fs.statSync(folderPath);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      result.errors.push(`Unable to scan folder: ${message}`);
+      return result;
+    }
+
+    if (!folderStats.isDirectory()) {
+      result.errors.push(`Not a folder: ${folderPath}`);
+      return result;
+    }
+
     const importedSourcePaths = new Set(
       this.listDocuments()
-        .map(doc => doc.sourcePath)
+        .map(doc => (doc.sourcePath ? path.resolve(doc.sourcePath) : undefined))
         .filter((sourcePath): sourcePath is string => sourcePath !== undefined)
     );
 
-    for (const entry of fs.readdirSync(folderPath, { withFileTypes: true })) {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(folderPath, { withFileTypes: true });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      result.errors.push(`Unable to scan folder: ${message}`);
+      return result;
+    }
+
+    for (const entry of entries) {
       if (!entry.isFile()) continue;
 
-      const filePath = path.join(folderPath, entry.name);
+      const filePath = path.resolve(folderPath, entry.name);
       if (!DocumentService.isSupportedDocument(filePath)) {
         result.skipped += 1;
         continue;
