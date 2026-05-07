@@ -40,6 +40,7 @@ npm run test:watch       # Vitest watch mode
 ## Architecture
 
 The course revolves around an Electron knowledge-base desktop app that evolves across 6 projects:
+
 - **Main process** (`src/main/`): Window management, IPC handlers, service initialization
 - **Preload** (`src/preload/`): contextBridge exposing typed API to renderer
 - **Renderer** (`src/renderer/`): React UI with document list, Q&A panel, status bar

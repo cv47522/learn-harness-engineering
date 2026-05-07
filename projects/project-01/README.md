@@ -70,7 +70,7 @@ artifacts.
 ## Features Covered
 
 - Electron window starts successfully
-- UI shows the document-list area
+- User Interface (UI) shows the document-list area
 - UI shows the Q&A panel
 - App creates and uses a local data directory
 

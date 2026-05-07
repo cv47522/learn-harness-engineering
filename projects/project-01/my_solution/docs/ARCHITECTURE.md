@@ -8,7 +8,7 @@ bugs in this project.
 
 ### Main process (`src/main/`)
 
-- Owns the `BrowserWindow` lifecycle and IPC handler registration.
+- Owns the `BrowserWindow` lifecycle and Inter-Process Communication (IPC) handler registration.
 - Imports services but never renderer code.
 - All filesystem access in this project happens here, via services.
 
