@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { DocumentList } from './components/DocumentList';
 import { QuestionPanel } from './components/QuestionPanel';
 import { DocumentDetail } from './components/DocumentDetail';
@@ -52,6 +52,10 @@ export function App() {
       console.error('Q&A failed:', err);
     }
   }, []);
+
+  useEffect(() => {
+    void refreshDocuments();
+  }, [refreshDocuments]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
