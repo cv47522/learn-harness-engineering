@@ -1,8 +1,8 @@
-import { v4 as uuidv4 } from 'uuid';
 import { Chunk, Document, IndexStatus } from '../shared/types';
 import { PersistenceService } from './persistence-service';
 
 const INDEX_META = 'index-meta.json';
+const DOCUMENTS_META = 'documents-meta.json';
 const CHUNKS_DIR = 'chunks';
 
 export class IndexingService {
@@ -27,11 +27,12 @@ export class IndexingService {
       const chunksMeta = this.persistence.readJson<Record<string, string[]>>(INDEX_META) ?? {};
       chunksMeta[documentId] = chunks.map(c => c.id);
       this.persistence.writeJson(INDEX_META, chunksMeta);
+      this.updateDocumentMetadata(documentId, chunks.length);
       return this.getStatus();
     }
 
     // Index all documents that haven't been indexed yet
-    const docsMeta = this.persistence.readJson<Document[]>('documents-meta.json') ?? [];
+    const docsMeta = this.persistence.readJson<Document[]>(DOCUMENTS_META) ?? [];
     const chunksMeta = this.persistence.readJson<Record<string, string[]>>(INDEX_META) ?? {};
 
     for (const doc of docsMeta) {
@@ -43,15 +44,18 @@ export class IndexingService {
       const chunks = this.chunkDocument(doc.id, content);
       this.persistence.writeJson(`${CHUNKS_DIR}/${doc.id}.json`, chunks);
       chunksMeta[doc.id] = chunks.map(c => c.id);
+      doc.status = 'indexed';
+      doc.chunks = chunks.length;
     }
 
+    this.persistence.writeJson(DOCUMENTS_META, docsMeta);
     this.persistence.writeJson(INDEX_META, chunksMeta);
     return this.getStatus();
   }
 
   /** Get current indexing status. */
   getStatus(): IndexStatus {
-    const docs = this.persistence.readJson<Document[]>('documents-meta.json') ?? [];
+    const docs = this.persistence.readJson<Document[]>(DOCUMENTS_META) ?? [];
     const chunksMeta = this.persistence.readJson<Record<string, string[]>>(INDEX_META) ?? {};
 
     const currentIndexed = Object.keys(chunksMeta).length;
@@ -113,14 +117,24 @@ export class IndexingService {
 
   private createChunk(documentId: string, index: number, content: string): Chunk {
     return {
-      id: uuidv4(),
+      id: `${documentId}:${index}`,
       documentId,
       content,
       index,
       metadata: {
         charCount: String(content.length),
-        wordCount: String(content.split(/\s+/).length),
+        wordCount: String(content.trim().split(/\s+/).length),
       },
     };
+  }
+
+  private updateDocumentMetadata(documentId: string, chunksCount: number): void {
+    const docs = this.persistence.readJson<Document[]>(DOCUMENTS_META) ?? [];
+    const doc = docs.find(d => d.id === documentId);
+    if (!doc) return;
+
+    doc.status = 'indexed';
+    doc.chunks = chunksCount;
+    this.persistence.writeJson(DOCUMENTS_META, docs);
   }
 }
