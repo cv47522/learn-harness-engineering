@@ -53,6 +53,7 @@ export interface AppStatus {
   documentsLoaded: number;
   indexStatus: 'idle' | 'indexing' | 'ready' | 'error';
   lastActivity: string;
+  errors?: string[];
 }
 
 export interface IndexStatus {
@@ -68,6 +69,7 @@ export const IPC_CHANNELS = {
   LIST_DOCUMENTS: 'documents:list',
   IMPORT_DOCUMENT: 'documents:import',
   GET_DOCUMENT: 'documents:get',
+  GET_DOCUMENT_CONTENT: 'documents:content',
   DELETE_DOCUMENT: 'documents:delete',
 
   // Indexing

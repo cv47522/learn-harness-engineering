@@ -6,6 +6,7 @@ const api = {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.LIST_DOCUMENTS),
     import: (filePath: string) => ipcRenderer.invoke(IPC_CHANNELS.IMPORT_DOCUMENT, filePath),
     get: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.GET_DOCUMENT, id),
+    content: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.GET_DOCUMENT_CONTENT, id),
     delete: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.DELETE_DOCUMENT, id),
   },
   indexing: {
@@ -16,6 +17,9 @@ const api = {
   qa: {
     ask: (question: string) => ipcRenderer.invoke(IPC_CHANNELS.ASK_QUESTION, question),
     history: () => ipcRenderer.invoke(IPC_CHANNELS.GET_HISTORY),
+  },
+  app: {
+    status: () => ipcRenderer.invoke(IPC_CHANNELS.GET_STATUS),
   },
 };
 
