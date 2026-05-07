@@ -43,6 +43,13 @@ export interface AppStatus {
   lastActivity: string;
 }
 
+export interface IndexStatus {
+  status: AppStatus['indexStatus'];
+  currentIndexed: number;
+  totalDocuments: number;
+  lastIndexed: string | null;
+}
+
 /** IPC channel names -- single source of truth. */
 export const IPC_CHANNELS = {
   // Document operations

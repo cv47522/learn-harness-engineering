@@ -3,29 +3,7 @@ import { DocumentList } from './components/DocumentList';
 import { QuestionPanel } from './components/QuestionPanel';
 import { DocumentDetail } from './components/DocumentDetail';
 import { StatusBar } from './components/StatusBar';
-import type { Document, AppStatus, Chunk, QAResponse } from '../shared/types';
-
-declare global {
-  interface Window {
-    knowledgeBase: {
-      documents: {
-        list: () => Promise<Document[]>;
-        import: (filePath: string) => Promise<Document>;
-        get: (id: string) => Promise<Document | null>;
-        delete: (id: string) => Promise<boolean>;
-      };
-      indexing: {
-        start: (documentId?: string) => Promise<{ status: string }>;
-        status: () => Promise<AppStatus>;
-        chunks: (documentId: string) => Promise<Chunk[]>;
-      };
-      qa: {
-        ask: (question: string) => Promise<QAResponse>;
-        history: () => Promise<Array<{ question: string; response: QAResponse }>>;
-      };
-    };
-  }
-}
+import type { Document, AppStatus, QAResponse } from '../shared/types';
 
 export function App() {
   const [documents, setDocuments] = useState<Document[]>([]);
@@ -41,8 +19,12 @@ export function App() {
     try {
       const docs = await window.knowledgeBase.documents.list();
       setDocuments(docs);
-      const status = await window.knowledgeBase.indexing.status();
-      setAppStatus(status);
+      const indexStatus = await window.knowledgeBase.indexing.status();
+      setAppStatus({
+        documentsLoaded: indexStatus.totalDocuments,
+        indexStatus: indexStatus.status,
+        lastActivity: indexStatus.lastIndexed ?? '',
+      });
     } catch (err) {
       console.error('Failed to refresh documents:', err);
     }

@@ -1,16 +1,9 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Chunk, Document } from '../shared/types';
+import { Chunk, Document, IndexStatus } from '../shared/types';
 import { PersistenceService } from './persistence-service';
 
 const INDEX_META = 'index-meta.json';
 const CHUNKS_DIR = 'chunks';
-
-interface IndexStatus {
-  status: 'idle' | 'indexing' | 'ready' | 'error';
-  currentIndexed: number;
-  totalDocuments: number;
-  lastIndexed: string | null;
-}
 
 export class IndexingService {
   private persistence: PersistenceService;
@@ -31,6 +24,9 @@ export class IndexingService {
       }
       const chunks = this.chunkDocument(documentId, content);
       this.persistence.writeJson(`${CHUNKS_DIR}/${documentId}.json`, chunks);
+      const chunksMeta = this.persistence.readJson<Record<string, string[]>>(INDEX_META) ?? {};
+      chunksMeta[documentId] = chunks.map(c => c.id);
+      this.persistence.writeJson(INDEX_META, chunksMeta);
       return this.getStatus();
     }
 

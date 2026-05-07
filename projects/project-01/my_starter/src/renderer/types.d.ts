@@ -11,8 +11,8 @@ declare global {
         delete: (id: string) => Promise<boolean>;
       };
       indexing: {
-        start: (documentId?: string) => Promise<import('../shared/types').AppStatus>;
-        status: () => Promise<import('../shared/types').AppStatus>;
+        start: (documentId?: string) => Promise<import('../shared/types').IndexStatus>;
+        status: () => Promise<import('../shared/types').IndexStatus>;
         chunks: (documentId: string) => Promise<import('../shared/types').Chunk[]>;
       };
       qa: {
