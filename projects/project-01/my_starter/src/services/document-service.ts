@@ -42,10 +42,12 @@ export class DocumentService {
     const stats = fs.statSync(sourcePath);
     const sourceHash = this.computeSourceHash(content);
 
+    const id = uuidv4();
     const doc: Document = {
-      id: uuidv4(),
+      id,
       title: filename.replace(/\.[^.]+$/, ''),
       filename,
+      storedFilename: `${id}${path.extname(filename)}`,
       sourcePath,
       sourceModifiedAt: stats.mtime.toISOString(),
       sourceHash,
@@ -55,7 +57,7 @@ export class DocumentService {
     };
 
     // Copy file to data directory
-    this.persistence.copyFileToDocuments(sourcePath, filename);
+    this.persistence.copyFileToDocuments(sourcePath, doc.storedFilename!);
 
     // Store content for indexing
     this.persistence.writeText(`content/${doc.id}.txt`, content);
@@ -168,7 +170,7 @@ export class DocumentService {
     const doc = docs.find(d => d.id === id);
     if (!doc) return false;
 
-    this.persistence.deleteFromDocuments(doc.filename);
+    this.persistence.deleteFromDocuments(doc.storedFilename ?? doc.filename);
     this.deleteRelativeFile(`content/${id}.txt`);
     this.deleteRelativeFile(`chunks/${id}.json`);
     this.removeIndexMetadata(id);
@@ -190,7 +192,10 @@ export class DocumentService {
     const index = docs.findIndex(doc => doc.id === documentId);
     if (index === -1) return;
 
-    this.persistence.copyFileToDocuments(sourcePath, filename);
+    this.persistence.copyFileToDocuments(
+      sourcePath,
+      docs[index].storedFilename ?? `${documentId}${path.extname(filename)}`
+    );
     this.persistence.writeText(`content/${documentId}.txt`, content);
     this.deleteRelativeFile(`chunks/${documentId}.json`);
     this.removeIndexMetadata(documentId);
@@ -199,6 +204,7 @@ export class DocumentService {
       ...docs[index],
       title: filename.replace(/\.[^.]+$/, ''),
       filename,
+      storedFilename: docs[index].storedFilename ?? `${documentId}${path.extname(filename)}`,
       sourcePath: path.resolve(sourcePath),
       sourceModifiedAt: stats.mtime.toISOString(),
       sourceHash,

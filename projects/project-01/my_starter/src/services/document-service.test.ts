@@ -142,4 +142,24 @@ describe('DocumentService', () => {
     expect(service.listDocuments()).toEqual([]);
     expect(JSON.parse(fs.readFileSync(path.join(dataDir, 'index-meta.json'), 'utf-8'))).toEqual({});
   });
+
+  it('keeps stored copies separate when imports share a filename', () => {
+    const otherSourceDir = path.join(path.dirname(dataDir), 'source-two');
+    fs.mkdirSync(otherSourceDir);
+
+    const firstPath = path.join(sourceDir, 'shared.md');
+    const secondPath = path.join(otherSourceDir, 'shared.md');
+    fs.writeFileSync(firstPath, 'first copy', 'utf-8');
+    fs.writeFileSync(secondPath, 'second copy', 'utf-8');
+
+    const firstDocument = service.importDocument(firstPath);
+    const secondDocument = service.importDocument(secondPath);
+
+    expect(firstDocument.storedFilename).not.toBe(secondDocument.storedFilename);
+    expect(fs.existsSync(path.join(dataDir, 'documents', firstDocument.storedFilename!))).toBe(true);
+    expect(fs.existsSync(path.join(dataDir, 'documents', secondDocument.storedFilename!))).toBe(true);
+
+    expect(service.deleteDocument(firstDocument.id)).toBe(true);
+    expect(fs.existsSync(path.join(dataDir, 'documents', secondDocument.storedFilename!))).toBe(true);
+  });
 });

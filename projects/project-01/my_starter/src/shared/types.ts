@@ -4,6 +4,7 @@ export interface Document {
   id: string;
   title: string;
   filename: string;
+  storedFilename?: string;
   sourcePath?: string;
   sourceModifiedAt?: string;
   sourceHash?: string;
