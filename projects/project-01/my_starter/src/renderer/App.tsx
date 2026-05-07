@@ -18,14 +18,16 @@ export function App() {
 
   const refreshDocuments = useCallback(async () => {
     try {
-      const docs = await window.knowledgeBase.documents.list();
+      const [docs, status] = await Promise.all([
+        window.knowledgeBase.documents.list(),
+        window.knowledgeBase.app.status(),
+      ]);
       setDocuments(docs);
-      const indexStatus = await window.knowledgeBase.indexing.status();
       setAppStatus({
-        documentsLoaded: indexStatus.totalDocuments,
-        indexStatus: indexStatus.status,
-        lastActivity: indexStatus.lastIndexed ?? '',
-        errors: [],
+        documentsLoaded: status.documentsLoaded,
+        indexStatus: status.indexStatus,
+        lastActivity: status.lastActivity,
+        errors: status.errors,
       });
     } catch (err) {
       console.error('Failed to refresh documents:', err);
