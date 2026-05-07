@@ -1,9 +1,9 @@
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { DocumentList } from './components/DocumentList';
 import { QuestionPanel } from './components/QuestionPanel';
 import { DocumentDetail } from './components/DocumentDetail';
 import { StatusBar } from './components/StatusBar';
-import { Document, AppStatus, QAResponse } from '../../shared/types';
+import type { Document, AppStatus, Chunk, QAResponse } from '../shared/types';
 
 declare global {
   interface Window {
@@ -17,7 +17,7 @@ declare global {
       indexing: {
         start: (documentId?: string) => Promise<{ status: string }>;
         status: () => Promise<AppStatus>;
-        chunks: (documentId: string) => Promise<Array<{ id: string; content: string; index: number }>>;
+        chunks: (documentId: string) => Promise<Chunk[]>;
       };
       qa: {
         ask: (question: string) => Promise<QAResponse>;
