@@ -7,6 +7,7 @@ interface Props {
   history: QAHistory[];
   isAsking: boolean;
   onSelectCitation: (documentId: string) => void;
+  message?: string | null;
 }
 
 export function QuestionPanel({
@@ -15,6 +16,7 @@ export function QuestionPanel({
   history,
   isAsking,
   onSelectCitation,
+  message,
 }: Props) {
   const [question, setQuestion] = useState('');
 
@@ -94,6 +96,23 @@ export function QuestionPanel({
             {isAsking ? 'Asking...' : 'Ask'}
           </button>
         </form>
+
+        {message ? (
+          <div
+            style={{
+              marginTop: '12px',
+              padding: '8px 10px',
+              border: '1px solid #334155',
+              borderRadius: '6px',
+              background: '#0f172a',
+              color: '#cbd5e1',
+              fontSize: '12px',
+              lineHeight: 1.5,
+            }}
+          >
+            {message}
+          </div>
+        ) : null}
       </section>
 
       <section

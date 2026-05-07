@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { DocumentDetail } from './components/DocumentDetail';
 import { DocumentList } from './components/DocumentList';
 import { QuestionPanel } from './components/QuestionPanel';
@@ -44,12 +44,14 @@ export function App() {
   const [qaHistory, setQaHistory] = useState<QAHistory[]>([]);
   const [lastResponse, setLastResponse] = useState<QAResponse | null>(null);
   const [isAsking, setIsAsking] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
   const [appStatus, setAppStatus] = useState<AppStatus>({
     documentsLoaded: 0,
     indexStatus: 'idle',
     lastActivity: '',
     errors: [],
   });
+  const importInputRef = useRef<HTMLInputElement>(null);
   const refreshRequestId = useRef(0);
 
   const refreshWorkspace = useCallback(
@@ -101,17 +103,40 @@ export function App() {
     void selectDocumentById(documentId);
   }, [selectDocumentById]);
 
-  const handleImport = useCallback(async () => {
-    console.log('Import triggered - use window.knowledgeBase.documents.import(filePath)');
+  const handleImportClick = useCallback(() => {
+    importInputRef.current?.click();
   }, []);
+
+  const handleImportChange = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] as (File & { path?: string }) | undefined;
+    event.target.value = '';
+
+    if (!file?.path) {
+      return;
+    }
+
+    try {
+      setMessage(null);
+      const imported = await window.knowledgeBase.documents.import(file.path);
+      await refreshWorkspace(imported.id);
+      setMessage(`Imported ${imported.filename}`);
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      setMessage(`Import failed: ${error}`);
+      console.error('Import failed:', err);
+    }
+  }, [refreshWorkspace]);
 
   const handleAskQuestion = useCallback(async (question: string) => {
     setIsAsking(true);
     try {
+      setMessage(null);
       const response = await window.knowledgeBase.qa.ask(question);
       setLastResponse(response);
       setQaHistory(await window.knowledgeBase.qa.history());
     } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      setMessage(`Question failed: ${error}`);
       console.error('Q&A failed:', err);
     } finally {
       setIsAsking(false);
@@ -160,6 +185,13 @@ export function App() {
               gap: '12px',
             }}
           >
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".md,.markdown,.txt,.text"
+              onChange={handleImportChange}
+              style={{ display: 'none' }}
+            />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
               <div>
                 <div style={{ fontSize: '14px', fontWeight: 600, color: '#f8fafc' }}>Documents</div>
@@ -183,7 +215,7 @@ export function App() {
             </div>
 
             <button
-              onClick={handleImport}
+              onClick={handleImportClick}
               style={{
                 padding: '7px 12px',
                 background: '#4f46e5',
@@ -256,6 +288,7 @@ export function App() {
             history={qaHistory}
             isAsking={isAsking}
             onSelectCitation={handleSelectCitation}
+            message={message}
           />
         </aside>
       </div>
