@@ -19,15 +19,25 @@
       "name": "Window Launch",
       "description": "Electron app opens a BrowserWindow with correct dimensions and preload script",
       "status": "not_started",
+      "verification": [
+        "npm run dev launches a window at 1200x800",
+        "webPreferences has contextIsolation: true and nodeIntegration: false",
+        "no console errors at launch"
+      ],
       "evidence": [],
-      "testedAt": ""
+      "testedAt": "",
+      "notes": ""
     },
     {
       "id": "document-list",
       "name": "Document List Panel",
       "description": "Left sidebar shows imported documents with empty state message",
       "status": "not_started",
-      "verification": [],
+      "verification": [
+        "DocumentList renders the empty-state message when no documents exist",
+        "DocumentList renders one card per document when data is present",
+        "no fs/path imports appear in the renderer for this view"
+      ],
       "evidence": [],
       "testedAt": "",
       "notes": ""
@@ -37,7 +47,11 @@
       "name": "Question Panel",
       "description": "Bottom input bar accepts questions and submits via IPC",
       "status": "not_started",
-      "verification": [],
+      "verification": [
+        "QuestionPanel renders a text input plus an Ask button",
+        "submitting via Enter or click calls window.knowledgeBase.qa.ask",
+        "the IPC channel name comes from src/shared/types.ts IPC_CHANNELS"
+      ],
       "evidence": [],
       "testedAt": "",
       "notes": ""
@@ -47,7 +61,11 @@
       "name": "Data Directory",
       "description": "PersistenceService creates and manages userData/knowledge-base-data directory",
       "status": "not_started",
-      "verification": [],
+      "verification": [
+        "ensureDirectories() creates data, documents, and index folders under app.getPath('userData')",
+        "subsequent runs do not throw when the directories already exist",
+        "no other code in src/ creates these paths directly"
+      ],
       "evidence": [],
       "testedAt": "",
       "notes": ""
