@@ -1,16 +1,22 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
-import { Document } from '../shared/types';
+import { Document, FolderScanResult } from '../shared/types';
 import { PersistenceService } from './persistence-service';
 
 const DOCUMENTS_META = 'documents-meta.json';
+const SUPPORTED_EXTENSIONS = new Set(['.md', '.markdown', '.txt', '.text']);
 
 export class DocumentService {
   private persistence: PersistenceService;
 
   constructor(persistence: PersistenceService) {
     this.persistence = persistence;
+  }
+
+  /** Check whether a path points to a supported text document type. */
+  static isSupportedDocument(filePath: string): boolean {
+    return SUPPORTED_EXTENSIONS.has(path.extname(filePath).toLowerCase());
   }
 
   /** List all imported documents. */
@@ -24,6 +30,9 @@ export class DocumentService {
     if (!fs.existsSync(filePath)) {
       throw new Error(`File not found: ${filePath}`);
     }
+    if (!DocumentService.isSupportedDocument(filePath)) {
+      throw new Error(`Unsupported document type: ${filePath}`);
+    }
 
     const filename = path.basename(filePath);
     const content = fs.readFileSync(filePath, 'utf-8');
@@ -33,6 +42,7 @@ export class DocumentService {
       id: uuidv4(),
       title: filename.replace(/\.[^.]+$/, ''),
       filename,
+      sourcePath: filePath,
       importedAt: new Date().toISOString(),
       size: stats.size,
       status: 'imported',
@@ -50,6 +60,45 @@ export class DocumentService {
     this.persistence.writeJson(DOCUMENTS_META, docs);
 
     return doc;
+  }
+
+  /** Import new supported files from a folder without duplicating sources. */
+  scanFolder(folderPath: string): FolderScanResult {
+    const result: FolderScanResult = { imported: 0, skipped: 0, errors: [] };
+    if (!fs.existsSync(folderPath)) {
+      result.errors.push(`Folder not found: ${folderPath}`);
+      return result;
+    }
+
+    const importedSourcePaths = new Set(
+      this.listDocuments()
+        .map(doc => doc.sourcePath)
+        .filter((sourcePath): sourcePath is string => sourcePath !== undefined)
+    );
+
+    for (const entry of fs.readdirSync(folderPath, { withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+
+      const filePath = path.join(folderPath, entry.name);
+      if (!DocumentService.isSupportedDocument(filePath)) {
+        result.skipped += 1;
+        continue;
+      }
+      if (importedSourcePaths.has(filePath)) {
+        continue;
+      }
+
+      try {
+        this.importDocument(filePath);
+        importedSourcePaths.add(filePath);
+        result.imported += 1;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        result.errors.push(message);
+      }
+    }
+
+    return result;
   }
 
   /** Get a single document by ID. */

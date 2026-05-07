@@ -4,10 +4,22 @@ export interface Document {
   id: string;
   title: string;
   filename: string;
+  sourcePath?: string;
   importedAt: string;
   size: number;
   status: 'imported' | 'indexing' | 'indexed' | 'error';
   chunks?: number;
+}
+
+export interface DocumentContent {
+  document: Document;
+  content: string;
+}
+
+export interface FolderScanResult {
+  imported: number;
+  skipped: number;
+  errors: string[];
 }
 
 export interface Chunk {
