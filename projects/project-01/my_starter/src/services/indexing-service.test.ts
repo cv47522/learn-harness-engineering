@@ -84,6 +84,13 @@ describe('IndexingService', () => {
       }),
     ]);
   });
+
+  it('rejects single-document indexing for unknown ids', async () => {
+    const status = await service.startIndexing('missing-doc');
+
+    expect(status.status).toBe('error');
+    expect(persistence.readJson<Record<string, string[]>>('index-meta.json')).toBeNull();
+  });
 });
 
 function makeDocument(id: string): Document {

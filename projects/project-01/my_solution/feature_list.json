@@ -1,6 +1,7 @@
 {
-  "project": "replace-with-project-name",
-  "last_updated": "YYYY-MM-DD",
+  "project": "project-01",
+  "description": "Baseline Electron knowledge base with minimal harness",
+  "last_updated": "2026-05-07",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -14,50 +15,41 @@
   },
   "features": [
     {
-      "id": "chat-001",
-      "priority": 1,
-      "area": "chat",
-      "title": "Create a new conversation",
-      "user_visible_behavior": "A user can click New Chat and see a fresh empty conversation.",
+      "id": "window-launch",
+      "name": "Window Launch",
+      "description": "Electron app opens a BrowserWindow with correct dimensions and preload script",
       "status": "not_started",
-      "verification": [
-        "Open the app.",
-        "Click New Chat.",
-        "Verify a new conversation appears in the sidebar.",
-        "Verify the main panel shows an empty conversation state."
-      ],
       "evidence": [],
+      "testedAt": ""
+    },
+    {
+      "id": "document-list",
+      "name": "Document List Panel",
+      "description": "Left sidebar shows imported documents with empty state message",
+      "status": "not_started",
+      "verification": [],
+      "evidence": [],
+      "testedAt": "",
       "notes": ""
     },
     {
-      "id": "chat-002",
-      "priority": 2,
-      "area": "chat",
-      "title": "Send a message in the current conversation",
-      "user_visible_behavior": "A user can submit a message and see it appear in the active thread.",
+      "id": "question-panel",
+      "name": "Question Panel",
+      "description": "Bottom input bar accepts questions and submits via IPC",
       "status": "not_started",
-      "verification": [
-        "Open an existing conversation.",
-        "Type a message into the input.",
-        "Submit the message.",
-        "Verify the new message appears in the thread."
-      ],
+      "verification": [],
       "evidence": [],
+      "testedAt": "",
       "notes": ""
     },
     {
-      "id": "chat-003",
-      "priority": 3,
-      "area": "chat",
-      "title": "Persist the active conversation list",
-      "user_visible_behavior": "A user sees previously created conversations after restarting the app.",
+      "id": "data-directory",
+      "name": "Data Directory",
+      "description": "PersistenceService creates and manages userData/knowledge-base-data directory",
       "status": "not_started",
-      "verification": [
-        "Create two conversations.",
-        "Restart the app.",
-        "Verify both conversations still appear in the sidebar."
-      ],
+      "verification": [],
       "evidence": [],
+      "testedAt": "",
       "notes": ""
     }
   ]

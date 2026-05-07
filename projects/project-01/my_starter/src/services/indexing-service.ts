@@ -22,6 +22,12 @@ export class IndexingService {
     const status = this.getStatus();
 
     if (documentId) {
+      const docs = this.persistence.readJson<Document[]>(DOCUMENTS_META) ?? [];
+      const targetDoc = docs.find(doc => doc.id === documentId);
+      if (!targetDoc) {
+        return { ...status, status: 'error' };
+      }
+
       // Index a single document
       const content = this.persistence.readText(`content/${documentId}.txt`);
       if (!content) {
