@@ -38,6 +38,9 @@ export function StatusBar({ status }: Props) {
       {status.lastActivity && (
         <span>Last activity: {new Date(status.lastActivity).toLocaleTimeString()}</span>
       )}
+      {status.errors.length > 0 && (
+        <span style={{ color: '#f87171' }}>Errors: {status.errors.join('; ')}</span>
+      )}
     </div>
   );
 }

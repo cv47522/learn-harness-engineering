@@ -3,9 +3,10 @@ import type { Document, Chunk } from '../../shared/types';
 
 interface Props {
   document: Document;
+  onIndexed?: () => Promise<void> | void;
 }
 
-export function DocumentDetail({ document }: Props) {
+export function DocumentDetail({ document, onIndexed }: Props) {
   const [chunks, setChunks] = useState<Chunk[]>([]);
   const [showChunks, setShowChunks] = useState(false);
 
@@ -43,7 +44,10 @@ export function DocumentDetail({ document }: Props) {
         </button>
         {document.status !== 'indexed' && (
           <button
-            onClick={() => window.knowledgeBase.indexing.start(document.id)}
+            onClick={async () => {
+              await window.knowledgeBase.indexing.start(document.id);
+              await onIndexed?.();
+            }}
             style={{
               padding: '6px 12px',
               background: '#533483',

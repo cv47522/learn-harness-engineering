@@ -110,4 +110,21 @@ describe('DocumentService', () => {
 
     expect(service.getDocumentContent(document.id)).toBe('stored document content');
   });
+
+  it('removes indexed artifacts when deleting a document', () => {
+    const filePath = path.join(sourceDir, 'guide.md');
+    fs.writeFileSync(filePath, '# Guide\n', 'utf-8');
+
+    const document = service.importDocument(filePath);
+    fs.mkdirSync(path.join(dataDir, 'chunks'), { recursive: true });
+    fs.writeFileSync(path.join(dataDir, 'chunks', `${document.id}.json`), '[]', 'utf-8');
+    fs.writeFileSync(path.join(dataDir, 'index-meta.json'), JSON.stringify({ [document.id]: [`${document.id}:0`] }), 'utf-8');
+
+    expect(service.deleteDocument(document.id)).toBe(true);
+    expect(service.getDocument(document.id)).toBeNull();
+    expect(fs.existsSync(path.join(dataDir, 'content', `${document.id}.txt`))).toBe(false);
+    expect(fs.existsSync(path.join(dataDir, 'chunks', `${document.id}.json`))).toBe(false);
+    expect(service.listDocuments()).toEqual([]);
+    expect(JSON.parse(fs.readFileSync(path.join(dataDir, 'index-meta.json'), 'utf-8'))).toEqual({});
+  });
 });

@@ -129,7 +129,7 @@ export function App() {
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div style={{ flex: 1, overflow: 'auto', padding: '20px' }}>
             {selectedDoc ? (
-              <DocumentDetail document={selectedDoc} />
+              <DocumentDetail document={selectedDoc} onIndexed={refreshDocuments} />
             ) : (
               <div style={{ color: '#666', textAlign: 'center', paddingTop: '40px' }}>
                 Select a document or ask a question to get started

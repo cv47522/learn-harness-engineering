@@ -33,13 +33,14 @@ export class IndexingService {
       chunksMeta[documentId] = chunks.map(c => c.id);
       this.persistence.writeJson(INDEX_META, chunksMeta);
       this.updateDocumentMetadata(documentId, chunks.length);
-      this.updateIndexState();
+      this.updateIndexState(true);
       return this.getStatus();
     }
 
     // Index all documents that haven't been indexed yet
     const docsMeta = this.persistence.readJson<Document[]>(DOCUMENTS_META) ?? [];
     const chunksMeta = this.persistence.readJson<Record<string, string[]>>(INDEX_META) ?? {};
+    let indexedAny = false;
 
     for (const doc of docsMeta) {
       if (chunksMeta[doc.id]) continue;
@@ -52,11 +53,12 @@ export class IndexingService {
       chunksMeta[doc.id] = chunks.map(c => c.id);
       doc.status = 'indexed';
       doc.chunks = chunks.length;
+      indexedAny = true;
     }
 
     this.persistence.writeJson(DOCUMENTS_META, docsMeta);
     this.persistence.writeJson(INDEX_META, chunksMeta);
-    this.updateIndexState();
+    this.updateIndexState(indexedAny);
     return this.getStatus();
   }
 
@@ -146,7 +148,9 @@ export class IndexingService {
     this.persistence.writeJson(DOCUMENTS_META, docs);
   }
 
-  private updateIndexState(): void {
+  private updateIndexState(hasIndexedContent: boolean): void {
+    if (!hasIndexedContent) return;
+
     this.persistence.writeJson<IndexState>(INDEX_STATE, {
       lastIndexedAt: new Date().toISOString(),
     });

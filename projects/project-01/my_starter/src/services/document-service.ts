@@ -155,9 +155,27 @@ export class DocumentService {
     if (!doc) return false;
 
     this.persistence.deleteFromDocuments(doc.filename);
+    this.deleteRelativeFile(`content/${id}.txt`);
+    this.deleteRelativeFile(`chunks/${id}.json`);
+    this.removeIndexMetadata(id);
 
     const updated = docs.filter(d => d.id !== id);
     this.persistence.writeJson(DOCUMENTS_META, updated);
     return true;
+  }
+
+  private deleteRelativeFile(relativePath: string): void {
+    const fullPath = path.join(this.persistence.getDataDir(), relativePath);
+    if (fs.existsSync(fullPath)) {
+      fs.unlinkSync(fullPath);
+    }
+  }
+
+  private removeIndexMetadata(documentId: string): void {
+    const indexMeta = this.persistence.readJson<Record<string, string[]>>('index-meta.json');
+    if (!indexMeta || !indexMeta[documentId]) return;
+
+    delete indexMeta[documentId];
+    this.persistence.writeJson('index-meta.json', indexMeta);
   }
 }
