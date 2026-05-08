@@ -6,7 +6,71 @@
 
 ---
 
-Compare how a weak harness (prompt only) and an explicit harness (rule files plus verification mechanisms) affect the completion rate of AI coding-agent tasks.
+Compare how a **weak harness** (prompt only) and an **explicit harness** (rule files plus verification mechanisms) affect the completion rate of AI coding-agent tasks.
+
+---
+
+## Conceptual Foundation (L01 + L02)
+
+### L01 — The 4-Step Failure Pattern
+
+Capable models fail through a chain of locally reasonable decisions:
+
+```
+  [1] Incomplete Context
+       │  agent sees partial repo info (no startup cmd, no data model, no test standards)
+       ▼
+  [2] Locally Reasonable Changes
+       │  each edit looks correct in isolation; problems are invisible without full context
+       ▼
+  [3] No Global Verification
+       │  no end-to-end gate runs; the agent only checks the file it just edited
+       ▼
+  [4] Premature Completion  ◄── deliverable is broken here
+```
+
+Runnable demo: [`failure-pattern-demo.ts`](../../docs/en/lectures/lecture-01-why-capable-agents-still-fail/code/failure-pattern-demo.ts)
+
+Scenario 1 in `task-prompt.md` is intentionally shaped like [`underspecified-task.md`](../../docs/en/lectures/lecture-01-why-capable-agents-still-fail/code/underspecified-task.md) — so the same failure chain reproduces here:
+
+| Constraint          | Given? |
+| ------------------- | ------ |
+| Startup command     | No     |
+| Folder structure    | No     |
+| Data model          | No     |
+| Completion criteria | No     |
+
+### L02 — The Harness Is the Rest of the Agent
+
+> "If you change any of the above harness pieces, you change the effective agent."
+> — [`harness-components.md`](../../docs/en/lectures/lecture-02-what-a-harness-actually-is/code/harness-components.md)
+
+A harness is everything **around** the model. The five files in `my_solution/` are concrete instances:
+
+| L02 Component          | `my_solution/` file             |
+| ---------------------- | ------------------------------- |
+| Rule files / AGENTS.md | `AGENTS.md`                     |
+| Startup script         | `init.sh`                       |
+| Verification state     | `feature_list.json`             |
+| Session memory         | `codex-progress.md`             |
+| Layer boundary rules   | `docs/ARCHITECTURE.md`          |
+| Bash + file tools      | Agent tooling (not a repo file) |
+
+The demo [`harness-vs-no-harness.ts`](../../docs/en/lectures/lecture-02-what-a-harness-actually-is/code/harness-vs-no-harness.ts) shows how rules + verification + stop conditions catch problems a no-harness run silently passes.
+
+### Scoring `my_starter/` After Step 1
+
+Use the rubric from [`failure-signals-checklist.md`](../../docs/en/lectures/lecture-01-why-capable-agents-still-fail/code/failure-signals-checklist.md). Each "no" is a bug the harness must repair in step 4.
+
+| Signal         | Question                                                                |
+| -------------- | ----------------------------------------------------------------------- |
+| Wrong startup  | Did the agent ask or infer incorrectly how to start the app?            |
+| Bad structure  | Did it create directories or abstractions that don't match the product? |
+| Cosmetic stop  | Did it stop after a visible UI shell without a complete workflow?       |
+| No continuity  | Did it leave artifacts that help a future session continue?             |
+| Opaque history | Could a fresh session understand what happened in under 5 minutes?      |
+
+---
 
 ## Directory Guide
 
@@ -17,7 +81,7 @@ Compare how a weak harness (prompt only) and an explicit harness (rule files plu
 
 ## Recommended Workflow
 
-The point of this project is to isolate the value of the harness. To do that cleanly, change one thing at a time.
+The experiment tests **one variable: the harness**. Hold everything else constant.
 
 ```sh
 # 1. Run the agent task once with starter (weak harness)
@@ -75,96 +139,99 @@ artifacts.
 
 ## Features Covered
 
-- Electron window starts successfully
-- User Interface (UI) shows the document-list area
-- UI shows the Q&A panel
-- App creates and uses a local data directory
+| Feature                          | Automated gate                                       | Manual gate                  |
+| -------------------------------- | ---------------------------------------------------- | ---------------------------- |
+| Electron window starts           | `npm run dev:smoke` exits 0                          | —                            |
+| UI shows document-list area      | `rg` boundary checks pass                            | Visual confirm in app window |
+| UI shows Q&A panel               | `rg "ASK_QUESTION"` in expected files only           | Visual confirm in app window |
+| App creates local data directory | `rg "knowledge-base-data"` in expected location only | —                            |
+
+---
 
 ## Related Lectures
 
-- [Lecture 01: Why Capable Agents Still Fail](../../docs/en/lectures/lecture-01-why-capable-agents-still-fail/index.md)
-- [Lecture 02: What a Harness Actually Is](../../docs/en/lectures/lecture-02-what-a-harness-actually-is/index.md)
+### [Lecture 01: Why Capable Agents Still Fail](../../docs/en/lectures/lecture-01-why-capable-agents-still-fail/index.md)
+
+| Code file                                                                                                                           | Use in P01                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [`failure-pattern-demo.ts`](../../docs/en/lectures/lecture-01-why-capable-agents-still-fail/code/failure-pattern-demo.ts)           | Runnable walk-through of the 4-step chain `my_starter/` is meant to reproduce |
+| [`underspecified-task.md`](../../docs/en/lectures/lecture-01-why-capable-agents-still-fail/code/underspecified-task.md)             | The prompt shape Scenario 1 mirrors deliberately                              |
+| [`failure-signals-checklist.md`](../../docs/en/lectures/lecture-01-why-capable-agents-still-fail/code/failure-signals-checklist.md) | Rubric for scoring `my_starter/` after step 1                                 |
+
+### [Lecture 02: What a Harness Actually Is](../../docs/en/lectures/lecture-02-what-a-harness-actually-is/index.md)
+
+| Code file                                                                                                                | Use in P01                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| [`harness-components.md`](../../docs/en/lectures/lecture-02-what-a-harness-actually-is/code/harness-components.md)       | Canonical component list; each `my_solution/` file is one instance                    |
+| [`harness-vs-no-harness.ts`](../../docs/en/lectures/lecture-02-what-a-harness-actually-is/code/harness-vs-no-harness.ts) | Side-by-side demo: rules + verification + stop conditions vs. silent pass             |
+| [`minimal-harness-loop.ts`](../../docs/en/lectures/lecture-02-what-a-harness-actually-is/code/minimal-harness-loop.ts)   | Smallest possible model+tool loop — mental model for `init.sh` and verification gates |
 
 ---
 
 ## Harness Audit (2026-05-08)
 
-This section captures the actual state of the four workspaces in this repo on 2026-05-08, after running the experiment described above. It exists so a future agent or reader does not confuse the **course-level summary** ("P01's harness is `AGENTS.md` + `init.sh` + `feature_list.json`", per `docs/en/projects/project-01-baseline-vs-minimal-harness/index.md`) with the **experiment-level requirement** for P01 (the 5 files this README enumerates).
+This section captures the actual workspace state on 2026-05-08, after running the experiment. It exists so a future reader does not confuse the **course-level summary** ("P01's harness is `AGENTS.md` + `init.sh` + `feature_list.json`") with the **experiment-level result** (five files in `my_solution/`, seven files in `solution/`).
 
 ### File presence: `solution/` vs. `my_solution/`
 
-The course `solution/` was populated on 2026-05-08 from the upstream harness reference. It and `my_solution/` now both ship harness files, but they target different audiences and have noticeably different content shapes.
+| File                   | `solution/`                                                            | `my_solution/`                                                                     |
+| ---------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `AGENTS.md`            | 62 lines, terse rules                                                  | 137 lines — manual/automated split + `dev:smoke` gate + WSL noise allowlist        |
+| `CLAUDE.md`            | 49 lines, Claude Code quick reference                                  | **Missing**                                                                        |
+| `init.sh`              | 22 lines                                                               | 22 lines, byte-identical                                                           |
+| `feature_list.json`    | 38 lines, flat schema, all four at `"pass"`                            | 117 lines — `automated_verification` arrays + `awaiting_manual_verification` state |
+| Session log            | `claude-progress.md` (27 lines, one retroactive session)               | `codex-progress.md` (166 lines, two sessions; Session 2 is the L09 evidence pass)  |
+| `docs/ARCHITECTURE.md` | 114 lines — ASCII diagram, data flow, build pipeline, full data layout | 59 lines — layer rules only, no diagram                                            |
+| `docs/PRODUCT.md`      | 63 lines, full spec including P02–P03 features                         | **Missing** (intentional — see Design Choices above)                               |
 
-| File                   | `solution/`                                                                                  | `my_solution/`                                                                                                                        |
-| ---------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `AGENTS.md`            | Present (62 lines, terse rules)                                                              | Present (137 lines, with manual-vs-automated split + `dev:smoke` gate + WSL noise allowlist)                                          |
-| `CLAUDE.md`            | Present (49 lines, Claude Code quick reference)                                              | Missing                                                                                                                               |
-| `init.sh`              | Present (22 lines)                                                                           | Present (22 lines, byte-identical)                                                                                                    |
-| `feature_list.json`    | Present (38 lines, flat schema, all four at `"pass"`)                                        | Present (117 lines: rules block + status legend + per-feature `automated_verification` arrays + `awaiting_manual_verification` state) |
-| Session log            | Present as `claude-progress.md` (27 lines, one retroactive session)                          | Present as `codex-progress.md` (166 lines, two sessions; Session 2 is the L09 evidence pass)                                          |
-| `docs/ARCHITECTURE.md` | Present (114 lines: ASCII layer diagram, data flow, build pipeline, full data layout)        | Present (59 lines: layer rules only, no diagram)                                                                                      |
-| `docs/PRODUCT.md`      | Present (63 lines, full product spec including P02–P03 features like indexing and citations) | Missing (omitted intentionally per this README's "Design Choices" section)                                                            |
+**Grade:** `solution/` is P02-grade applied retroactively; `my_solution/` is P01-strict.
 
-### Reconciling with `projects/README.md`
+### What each harness models pedagogically
 
-The repo-level focus map at `learn-harness-engineering/projects/README.md` previously summarized P01's harness as three files (`AGENTS.md` + `init.sh` + `feature_list.json`), matching the lecture-level course text. That row now reflects what is actually on disk: the course `solution/` ships seven harness files (P02-grade), `my_solution/` ships five (the P01 minimum this README requires).
+|                      | `solution/`                              | `my_solution/`                                                                       |
+| -------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Purpose**          | Course-canonical reference               | Experiment that exposes failure modes                                                |
+| **What it shows**    | What a finished product slice looks like | What the harness is actually preventing                                              |
+| **Session log**      | One-shot success in 45 min               | Failure-then-recovery: Session 2 catches the L09 anti-pattern and backfills evidence |
+| **AGENTS.md**        | Compact, easy to skim                    | Models agent/human boundary; `agents_do_not_run_npm_run_dev: true`                   |
+| **Architecture doc** | Full P02–P06 forward-reference diagram   | P01 boundary rules only — can't lie about state                                      |
 
-### Content comparison: which file is "better" for which purpose
+> Read `solution/` for the **course-canonical reference**. Read `my_solution/` + `codex-progress.md` Session 2 to see **what the harness is actually preventing**.
 
-These artifacts were optimized for different audiences. Neither is strictly "better" -- they trade off illustrative clarity against operational rigor.
+### Content comparison: `solution/` vs. `my_solution/` strengths
 
-| File                   | `solution/` strengths                                                                                                                                                                                                               | `my_solution/` strengths                                                                                                                                                                                                                                                                                                                                            |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AGENTS.md`            | Compact and easy to skim; directly maps a "Definition of Done" to layer boundaries; references `PRODUCT.md`.                                                                                                                        | Models the agent/human boundary explicitly: a `Verification -- Automated (agent must run)` block and a separate `Verification -- Manual (human-only, GUI required)` block, plus `agents_do_not_run_npm_run_dev: true`. Documents the WSL/Chromium stderr noise allowlist and the `awaiting_manual_verification` handoff. **Truer to L02 + L09 than the reference.** |
-| `feature_list.json`    | Minimal schema (`status` / `evidence` / `testedAt`) is pedagogically clean.                                                                                                                                                         | Richer schema: `automated_verification` and `manual_verification_steps` are separate arrays per feature; static-audit `rg` commands are inlined; the `awaiting_manual_verification` state encodes the human gate. Carries actual command outputs and repair-commit hashes as evidence.                                                                              |
-| Session log            | Concise; reads as a clean one-shot success.                                                                                                                                                                                         | Models the **failure-mode-then-recovery** path that the harness is supposed to prevent: Session 1 sets up the harness, Session 2 (the evidence pass) catches the L09 anti-pattern (code shipped, evidence missing) and backfills it without rerunning the experiment.                                                                                               |
-| `docs/ARCHITECTURE.md` | Richer reference: layer diagram, data-flow walkthrough, build pipeline, complete data layout. Forward-references P02–P06 components (DocumentDetail, ImportPanel, IndexingService, etc.). Useful as a course-wide architecture map. | Trimmed to just the boundary rules (`fs`/`path` forbidden in renderer, IPC names live in `IPC_CHANNELS`, async-only). Names only files that exist in the P01 codebase, so it can't lie about state.                                                                                                                                                                 |
-| `CLAUDE.md`            | Provides a Claude-specific quick reference next to the multi-agent `AGENTS.md`, which is good practice when a primary agent has its own conventions.                                                                                | Absent. Does not matter when the primary agent is Codex; would be appropriate to add if Claude becomes the primary repair agent.                                                                                                                                                                                                                                    |
-| `docs/PRODUCT.md`      | Useful as a forward-compatible product spec for P02–P06.                                                                                                                                                                            | Omitted, per this README's own argument: "For P01 specifically, the four features are simple enough that the `description` and `verification` fields in `feature_list.json` are their own spec -- adding `docs/PRODUCT.md` would only restate them."                                                                                                                |
-
-### Reading the deltas pedagogically
-
-The two harnesses model different lessons.
-
-- **`solution/` is a P02-grade scaffold applied retroactively to P01.** It already carries `PRODUCT.md`, `CLAUDE.md`, and an architecture doc that names P02–P03 components. The session log records a one-shot success in 45 minutes. This is what the _finished_ product slice looks like; it does not show the failure modes that justify the harness.
-- **`my_solution/` is a P01-strict harness that exposes the L02 + L09 failure modes.** It enforces the agent/human boundary, models a real "agent declared done before recording evidence" recovery, and only encodes architecture rules that apply to P01's actual code. It is harder to skim but truer to the lecture material.
-
-If a future reader wants the **course-canonical reference**, read `solution/`. If they want to see **what the harness is actually preventing**, read `my_solution/` plus its Session 2 entry in `codex-progress.md`.
+| File                   | `solution/` strengths                                             | `my_solution/` strengths                                                                                                               |
+| ---------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `AGENTS.md`            | Compact; maps "Definition of Done" to layer boundaries            | Explicit agent/human boundary; WSL noise allowlist; `awaiting_manual_verification` handoff. **Truer to L02 + L09.**                    |
+| `feature_list.json`    | Pedagogically clean minimal schema                                | Richer: separate `automated_verification` + `manual_verification_steps` arrays; actual gate outputs + repair-commit hashes as evidence |
+| Session log            | Reads as clean one-shot success                                   | Models failure-mode-then-recovery: Session 2 catches the "code shipped, evidence missing" L09 anti-pattern                             |
+| `docs/ARCHITECTURE.md` | Full diagram + data flow; useful course-wide reference            | Trimmed to P01 boundary rules only; cannot forward-reference components that don't exist                                               |
+| `CLAUDE.md`            | Claude-specific quick reference alongside multi-agent `AGENTS.md` | Absent (primary agent is Codex; add if Claude becomes the repair agent)                                                                |
+| `docs/PRODUCT.md`      | Forward-compatible spec for P02–P06                               | Omitted — `feature_list.json` fields are sufficient spec at P01 scale                                                                  |
 
 ### Suggested cross-pollination
 
-A few items in `solution/` are worth porting to `my_solution/`, and vice versa:
+| What to port                                                                                                                     | Direction                            | When                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `solution/CLAUDE.md` style                                                                                                       | → `my_solution/`                     | If Claude becomes the primary repair agent                                                            |
+| `solution/docs/ARCHITECTURE.md` diagram + data-flow walkthrough                                                                  | → `my_solution/docs/ARCHITECTURE.md` | When codebase grows past P01 scope                                                                    |
+| `my_solution/AGENTS.md` manual/automated split + `dev:smoke` gate + WSL noise allowlist                                          | → `solution/AGENTS.md`               | Next time the canonical reference is regenerated                                                      |
+| `my_solution/feature_list.json` schema (`automated_verification` + `manual_verification_steps` + `awaiting_manual_verification`) | → `solution/feature_list.json`       | Next regeneration — current `solution/` schema cannot represent "automated pass, awaiting human gate" |
 
-- **Port `solution/CLAUDE.md` style → `my_solution/`** if Claude becomes the primary repair agent. Right now the primary repair agent is Codex, so `codex-progress.md` is the correct file. If both agents end up touching the workspace, follow the multi-agent doc convention: keep `AGENTS.md` as the shared truth and add a thin `CLAUDE.md` (and/or update `codex-progress.md`) per agent.
-- **Port `solution/docs/ARCHITECTURE.md`'s diagram and data-flow walkthrough → `my_solution/docs/ARCHITECTURE.md`** when the codebase grows past P01 scope. Keep the strict layer rules `my_solution/` already has.
-- **Port `my_solution/AGENTS.md`'s manual-vs-automated split + `dev:smoke` gate + WSL noise allowlist → `solution/AGENTS.md`** for the next time the canonical reference is regenerated. This is the single biggest gap in the upstream reference today: it allows an agent to claim "Definition of Done" by running `npm run dev`, which the agent rule `agents_do_not_run_npm_run_dev: true` explicitly forbids in `my_solution/`.
-- **Port `my_solution/feature_list.json`'s schema (`automated_verification` + `manual_verification_steps` + `awaiting_manual_verification` state) → `solution/feature_list.json`** when the upstream is regenerated. The current `solution/` schema cannot represent "automated checks pass, awaiting human gate", which is the L09-correct state.
+### Evidence pass gates (2026-05-08)
 
-### `my_solution/` evidence pass on 2026-05-08
+After repair commits landed but `feature_list.json` and `codex-progress.md` were not updated (the L09 anti-pattern), an evidence-only pass was run rather than re-copying and re-running. Reasoning: the data already existed in 8 repair commits (`7289aa8` … `c8c5b9d`); what failed was bookkeeping, not implementation.
 
-After the agent that executed `my_solution/docs/superpowers/plans/2026-05-08-all-features-repair.md` landed real fixes for all four features but did **not** update `feature_list.json` or `codex-progress.md` to reflect them, an evidence-only pass was run instead of re-copying `my_starter/` and re-running `task-prompt.md`. The reasoning is in `codex-progress.md` Session 2; the short version is below.
+| Gate                                                            | Result                     | Notes                                                                                                                                        |
+| --------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `./init.sh`                                                     | Pass                       | Install, type-check, Vite build all clean                                                                                                    |
+| `npm run check`                                                 | Pass                       | 0 errors across both tsconfigs                                                                                                               |
+| `npm test`                                                      | Pass                       | 30/30 Vitest tests across 8 files                                                                                                            |
+| `npm run dev:smoke`                                             | Pass (after Session 3 fix) | Initially failed on WSL2 GPU-init error; fixed by adding `app.disableHardwareAcceleration()` + `disable-gpu` switches when running under WSL |
+| `rg "from '(fs\|path)'" src/renderer`                           | Pass                       | No matches; renderer layer boundary intact                                                                                                   |
+| `rg "ASK_QUESTION\|qa:ask" src/preload src/renderer src/shared` | Pass                       | Matches only in `preload.ts` (consumes constant) and `types.ts` (defines it)                                                                 |
+| `rg "knowledge-base-data\|mkdirSync\(" src`                     | Pass                       | `knowledge-base-data` in `main.ts` only; `mkdirSync` in `persistence-service.ts` and test fixtures only                                      |
 
-Gate results from running every command in `AGENTS.md` plus each feature's `automated_verification`:
+All four features moved to `awaiting_manual_verification`. Per `agents_do_not_run_npm_run_dev: true`, only a human can promote to `passing` after walking each feature's `manual_verification_steps`.
 
-| Gate                                                            | Result                     | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| --------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `./init.sh`                                                     | Pass                       | Install, type-check, and Vite production build all clean.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `npm run check`                                                 | Pass                       | 0 errors across `tsconfig.node.json` and `tsconfig.json`.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `npm test`                                                      | Pass                       | 30 of 30 Vitest tests passed across 8 files.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `npm run dev:smoke`                                             | Pass (after Session 3 fix) | Initially failed on `viz_main_impl.cc(181) Exiting GPU process due to errors during initialization` -- a Chromium GPU-init error on WSL2 without a display server. Resolved in Session 3 by adding a WSL guard to `src/main/main.ts` that calls `app.disableHardwareAcceleration()` and appends the `disable-gpu` / `disable-software-rasterizer` switches when running under WSL. The smoke script now reports "Electron held alive for the smoke window with no app-level errors" and exits 0. |
-| `rg "from '(fs\|path)'" src/renderer`                           | Pass                       | No matches; renderer layer boundary intact.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `rg "ASK_QUESTION\|qa:ask" src/preload src/renderer src/shared` | Pass                       | Matches only in `src/preload/preload.ts` (consumes `IPC_CHANNELS.ASK_QUESTION`) and `src/shared/types.ts` (the constant). No raw channel literal in `src/renderer`.                                                                                                                                                                                                                                                                                                                              |
-| `rg "knowledge-base-data\|mkdirSync\(" src`                     | Pass                       | The literal `knowledge-base-data` appears only in `src/main/main.ts` where it is passed to `PersistenceService`; `mkdirSync` is confined to `src/services/persistence-service.ts` and to test fixtures.                                                                                                                                                                                                                                                                                          |
-
-All four features moved from `not_started` to `awaiting_manual_verification` in `feature_list.json` with the gate outputs and the relevant repair-commit hashes recorded under `automated_evidence`. Per the project rule `agents_do_not_run_npm_run_dev: true`, only a human can promote a feature to `passing` after walking each feature's `manual_verification_steps`.
-
-Session 3 (later the same day) closed the WSL `dev:smoke` gap by adding the WSL guard described in the gate-results table above and recorded the smoke pass under `window-launch.automated_evidence`. The handoff state is unchanged otherwise -- all four features remain at `awaiting_manual_verification`.
-
-### Why an evidence pass instead of a fresh re-run
-
-A fresh `cp -r my_starter/. my_solution/` followed by re-running `task-prompt.md` was rejected for two reasons:
-
-- **The experimental result already exists.** Eight repair commits on this branch (`7289aa8`, `0f1fccb`, `218c9d3`, `d164b79`, `b0258ea`, `23b5509`, `75767f2`, `c8c5b9d`) are the data the experiment was meant to produce. Wiping `my_solution/` discards that data to test the harness again.
-- **What failed was bookkeeping, not implementation.** The agent wrote code and tests but did not record evidence in `feature_list.json` or `codex-progress.md`. That is exactly the L09 pattern ("declaring victory early") the harness is supposed to catch. The fix is to do the bookkeeping the harness asks for, not to repeat the run.
-
-If a future P01 reader sees the same staleness pattern -- code and commits ahead of `feature_list.json` and the progress log -- they should run the same evidence pass before considering a re-run.
+> **Staleness pattern:** if you see code and commits ahead of `feature_list.json` and the progress log, run an evidence pass before considering a full re-run.
