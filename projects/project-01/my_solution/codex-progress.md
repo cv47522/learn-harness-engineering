@@ -21,7 +21,10 @@ and then either:
 
 Empty when nothing is queued.
 
-- [ ] (none)
+- [ ] window-launch -- queued 2026-05-08
+- [ ] document-list -- queued 2026-05-08
+- [ ] question-panel -- queued 2026-05-08
+- [ ] data-directory -- queued 2026-05-08
 
 ## Session History
 
@@ -69,3 +72,162 @@ rewriting the app.
 2. Pick the highest-priority `not_started` feature in
    `feature_list.json` and drive it to `passing` with evidence.
 3. Stop after one feature lands. Do not batch.
+
+---
+
+### Session 2 -- 2026-05-08
+
+**Duration**: ~1 hour (interactive review pass)
+**Model**: Claude (Opus 4.7) running an evidence-only review; the
+preceding repair work was driven by the Codex agent that executed
+`docs/superpowers/plans/2026-05-08-all-features-repair.md`.
+**Goal**: Backfill the harness bookkeeping that the repair-plan run
+left stale, without re-running the experiment from `my_starter/`.
+The repair plan had landed real fixes and tests for all four
+features, but `feature_list.json` and this file still described the
+pre-repair "not_started" baseline -- exactly the L09 anti-pattern
+(declaring victory by writing code without recording evidence).
+
+**What was done**:
+
+- Audited all repair commits on `feat/harness-project-01` against
+  the four features. Mapped commits to features:
+  - window-launch: 7289aa8, 0f1fccb, 218c9d3.
+  - document-list: d164b79.
+  - question-panel: 23b5509, b0258ea, 75767f2.
+  - data-directory: c8c5b9d.
+- Ran the harness gates from `AGENTS.md` and the per-feature
+  `automated_verification` lists in `feature_list.json`:
+  - `./init.sh`: install + check + build all clean.
+  - `npm test`: 30 of 30 vitest tests passed across 8 files.
+  - `npm run check`: 0 type errors across both tsconfigs.
+  - `rg "from '(fs|path)'" src/renderer`: no matches (document-list
+    layer audit clean).
+  - `rg "ASK_QUESTION|qa:ask" src/preload src/renderer src/shared`:
+    matches only in `src/preload/preload.ts` (consuming
+    `IPC_CHANNELS.ASK_QUESTION`) and `src/shared/types.ts` (the
+    constant definition); no raw literals in `src/renderer`.
+  - `rg "knowledge-base-data|mkdirSync\(" src`: the literal
+    `knowledge-base-data` appears once in `src/main/main.ts` where
+    it is passed to PersistenceService; `mkdirSync` is confined to
+    `src/services/persistence-service.ts` and to test fixtures.
+- Updated `feature_list.json`: every feature moved from
+  `not_started` to `awaiting_manual_verification`, with
+  `automated_evidence` populated by the command outputs above and
+  the relevant repair commit hashes recorded.
+- Queued every feature in this file's "Awaiting Manual
+  Verification" section.
+
+**Decisions**:
+
+- Did NOT re-copy `my_starter/` and re-run `task-prompt.md`. The
+  repair plan had already produced its experimental result; wiping
+  `my_solution/` would erase the data the experiment was meant to
+  collect. The failure mode worth fixing was bookkeeping, not the
+  run itself.
+- Did NOT promote any feature to `passing`. Per the project rule
+  `agents_do_not_run_npm_run_dev: true`, the human must run
+  `npm run dev` and walk each feature's `manual_verification_steps`
+  before any feature can move past `awaiting_manual_verification`.
+- Recorded the `dev:smoke` failure as environmental rather than
+  letting it block the handoff. The smoke gate aborted on
+  `viz_main_impl.cc(181) Exiting GPU process due to errors during
+initialization`, which is a Chromium GPU-init error in WSL2
+  without a display server -- the same class of noise that
+  `AGENTS.md` lists under "What 'no console errors' means" but
+  which `scripts/dev-smoke.js` does not currently filter. The
+  AGENTS.md fallback path ("If the agent's runtime denies process
+  spawn or there is no display server at all, this command will
+  fail -- skip it and rely on the manual handoff below") applies.
+
+**Issues**:
+
+- `npm run dev:smoke` is non-functional on this WSL2 host because
+  its stderr filter does not include `viz_main_impl.cc`. Either
+  extend the filter list in `scripts/dev-smoke.js` or accept that
+  smoke is a dev-host-only gate. This is a Project 04 concern
+  (runtime feedback / observable failure) more than a P01 fix.
+  **Resolved in Session 3 below by disabling hardware
+  acceleration when running under WSL, which sidesteps the GPU
+  init path entirely.**
+- The renamed progress file (`codex-progress.md` instead of the
+  `claude-progress.md` that `project-01/README.md` mentions) is
+  intentional because the primary repair agent was Codex, but it
+  should be reconciled if the repo standardizes later.
+
+**Next session**:
+
+1. Human: run `npm run dev` once and walk every queued feature in
+   one sitting (the four `manual_verification_steps` blocks in
+   `feature_list.json`). Promote each to `passing` with
+   `manual_evidence` filled, or demote to `blocked` with the
+   failure recorded.
+2. After the manual sweep, decide whether to extend
+   `scripts/dev-smoke.js`'s stderr filter to cover
+   `viz_main_impl.cc` so the gate is usable in WSL2.
+3. Move on to Project 02 only after all four P01 features are
+   `passing`. Carry the harness forward by copying
+   `my_solution/` into `project-02/my_starter/` rather than
+   building P02's harness from scratch.
+
+### Session 3 -- 2026-05-08
+
+**Duration**: ~10 minutes
+**Model**: Human edit + Claude (Opus 4.7) verification.
+**Goal**: Unblock the `npm run dev:smoke` gate on WSL2 so the
+automated handoff path described in `AGENTS.md` is usable on this
+host. Session 2 had recorded the smoke failure as environmental
+and routed around it; Session 3 fixes the environment.
+
+**What was done**:
+
+- Added a WSL-detection block at the top of `src/main/main.ts`:
+  when `process.platform === 'linux'` and either
+  `WSL_DISTRO_NAME` or `WSL_INTEROP` is set, call
+  `app.disableHardwareAcceleration()` and append the
+  `disable-gpu` / `disable-software-rasterizer` command-line
+  switches before any window is created. This sidesteps the GPU
+  init path that was emitting
+  `viz_main_impl.cc(181) Exiting GPU process due to errors during
+initialization` under WSL2 without a display server.
+- Re-ran `npm run dev:smoke`: PASS. The smoke script reported
+  "Electron held alive for the smoke window with no app-level
+  errors" and exited 0.
+- Updated `feature_list.json`: window-launch's `automated_evidence`
+  now records the smoke pass; its `notes` field replaces the
+  Session 2 caveat with a pointer to this session.
+
+**Decisions**:
+
+- Picked the source-side fix (disable hardware acceleration on
+  WSL) over the harness-side fix (extending
+  `scripts/dev-smoke.js`'s stderr filter to swallow the
+  `viz_main_impl.cc` line). Reasons: (a) the smoke filter is for
+  noise from healthy boots, not for hiding boots that actually
+  failed to init the GPU process; (b) the same WSL guard helps
+  any human who runs `npm run dev` interactively on this host;
+  (c) the change is local to `src/main/main.ts`, gated on a
+  WSL-only env-var check, and no-ops on macOS / Windows / native
+  Linux.
+- Did NOT re-run `task-prompt.md`. The bookkeeping was current
+  after Session 2 and the WSL fix is a single targeted edit, not
+  a full rebuild. Re-running the initial-build prompt against
+  the current state would have erased real progress.
+- Did NOT promote any feature to `passing`. The manual `npm run
+dev` sweep (item 1 from Session 2's "Next session") is still
+  the human's call.
+
+**Issues**: None new. The `claude-progress.md` vs
+`codex-progress.md` naming question carried over from Session 2
+is unchanged.
+
+**Next session**:
+
+1. Commit the WSL fix as a small `fix(main): disable WSL GPU
+acceleration to unblock dev:smoke` (or similar) so the change
+   shows up in the repair-commit list alongside the other
+   fixes.
+2. Human runs the manual `npm run dev` sweep and promotes the
+   four features (or demotes any that misbehave).
+3. After all four features reach `passing`, copy `my_solution/`
+   forward to `project-02/my_starter/`.
