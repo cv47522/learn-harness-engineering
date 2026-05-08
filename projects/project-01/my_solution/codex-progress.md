@@ -231,3 +231,61 @@ acceleration to unblock dev:smoke` (or similar) so the change
    four features (or demotes any that misbehave).
 3. After all four features reach `passing`, copy `my_solution/`
    forward to `project-02/my_starter/`.
+
+---
+
+### Session 4 -- 2026-05-08
+
+**Duration**: ~3 minutes
+**Model**: `gpt-5.4 medium`
+**Goal**: Follow the harness workflow on the highest-priority
+non-passing feature and make the minimum `src/` change needed to
+clear its automated verification.
+
+**What was done**:
+
+- Re-ran the required startup workflow for this workspace:
+  `pwd`, `AGENTS.md`, `docs/ARCHITECTURE.md`,
+  `codex-progress.md`, `feature_list.json`,
+  `git log --oneline -5`, and `./init.sh`.
+- Confirmed `./init.sh` passed unchanged, so there was no
+  pre-existing baseline breakage to repair first.
+- Picked `document-list` because it is the highest-priority feature
+  that is neither `awaiting_manual_verification` nor `passing`.
+- Re-ran the feature's automated checks:
+  `npm test -- src/renderer/components/DocumentList.test.tsx`
+  passed with 2/2 tests, `npm run check` passed, and
+  `rg "from '(fs|path)'" src/renderer` returned no matches.
+- Ran the repo-wide handoff checks as well: `npm test` passed with
+  30/30 tests, and `npm run dev:smoke` passed after being rerun
+  outside the sandbox. The first in-sandbox smoke attempt failed
+  with `sandbox_host_linux.cc(41) ... Operation not permitted`,
+  which was an execution-environment issue rather than an app-level
+  error.
+- Made no `src/` edits. The selected feature already satisfies its
+  automated verification in the current tree.
+
+**Decisions**:
+
+- Left `document-list` in `blocked` status. Its existing block is a
+  human-recorded GUI failure after importing sample documents, and
+  this session was scoped to automated verification only.
+- Did not move on to `question-panel` even though `document-list`
+  needed no code change. AGENTS.md requires a single active feature,
+  and the selected higher-priority feature still has an unresolved
+  manual behavior problem.
+
+**Issues**:
+
+- `npm run dev:smoke` cannot be judged from an in-sandbox run on this
+  host because Electron aborts during Linux sandbox setup with
+  `Operation not permitted`. Running the same command outside the
+  sandbox succeeds.
+
+**Next session**:
+
+1. Investigate the manual `document-list` failure: the sidebar does
+   not render one card per imported sample document after the import
+   flow.
+2. Add or tighten automated coverage that reproduces that imported
+   document-list behavior before changing production code.
