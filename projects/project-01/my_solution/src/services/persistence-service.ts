@@ -13,7 +13,7 @@ export class PersistenceService {
     this.ensureDirectories();
   }
 
-  private ensureDirectories() {
+  ensureDirectories(): void {
     fs.mkdirSync(this.dataDir, { recursive: true });
     fs.mkdirSync(this.documentsDir, { recursive: true });
     fs.mkdirSync(this.indexDir, { recursive: true });
