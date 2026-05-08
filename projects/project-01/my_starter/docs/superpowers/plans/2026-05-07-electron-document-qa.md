@@ -12,27 +12,16 @@
 
 ## File Structure
 
-- Create from scaffold: `package.json`, `tsconfig.json`, `tsconfig.node.json`,
-  `vite.config.ts`, `scripts/dev.js`, `data/sample-documents/*`, and `src/*`.
-- Modify: `src/shared/types.ts` for startup scan, document content, errors,
-  citation selection, and typed API contracts.
-- Modify: `src/services/persistence-service.ts` for test-friendly data paths and
-  safe reads.
-- Modify: `src/services/document-service.ts` for supported extension filtering,
-  startup scanning, duplicate detection, content access, and user-visible import
-  errors.
-- Modify: `src/services/indexing-service.ts` for stable chunking, index rebuilds,
-  status reporting, and chunk metadata.
-- Modify: `src/services/qa-service.ts` to remove mock answer patterns and build
-  deterministic extractive answers from scored chunks.
-- Modify: `src/main/main.ts` and `src/main/ipc-handlers.ts` to initialize
-  startup documents and expose content/status operations.
-- Modify: `src/preload/preload.ts` and `src/renderer/types.d.ts` to match the
-  final IPC surface.
-- Modify: `src/renderer/App.tsx` and component files for the three-pane UI,
-  error states, Q&A history, and clickable citations.
-- Create tests under `src/services/*.test.ts` for document filtering, startup
-  scan import, chunking, retrieval ranking, no-match answers, and citations.
+- Create from scaffold: `package.json`, `tsconfig.json`, `tsconfig.node.json`, `vite.config.ts`, `scripts/dev.js`, `data/sample-documents/*`, and `src/*`.
+- Modify: `src/shared/types.ts` for startup scan, document content, errors, citation selection, and typed API contracts.
+- Modify: `src/services/persistence-service.ts` for test-friendly data paths and safe reads.
+- Modify: `src/services/document-service.ts` for supported extension filtering, startup scanning, duplicate detection, content access, and user-visible import errors.
+- Modify: `src/services/indexing-service.ts` for stable chunking, index rebuilds, status reporting, and chunk metadata.
+- Modify: `src/services/qa-service.ts` to remove mock answer patterns and build deterministic extractive answers from scored chunks.
+- Modify: `src/main/main.ts` and `src/main/ipc-handlers.ts` to initialize startup documents and expose content/status operations.
+- Modify: `src/preload/preload.ts` and `src/renderer/types.d.ts` to match the final IPC surface.
+- Modify: `src/renderer/App.tsx` and component files for the three-pane UI, error states, Q&A history, and clickable citations.
+- Create tests under `src/services/*.test.ts` for document filtering, startup scan import, chunking, retrieval ranking, no-match answers, and citations.
 
 ---
 
@@ -78,8 +67,7 @@ npm install
 npm run check
 ```
 
-Expected: dependencies install and TypeScript checking passes for the copied
-baseline. If network access blocks `npm install`, rerun it with escalation.
+Expected: dependencies install and TypeScript checking passes for the copied baseline. If network access blocks `npm install`, rerun it with escalation.
 
 - [ ] **Step 3: Commit the scaffold**
 
@@ -240,8 +228,7 @@ export class DocumentService {
 }
 ```
 
-Also add `sourcePath?: string` to `Document` and set `sourcePath: filePath` in
-`importDocument`.
+Also add `sourcePath?: string` to `Document` and set `sourcePath: filePath` in `importDocument`.
 
 - [ ] **Step 5: Run document tests**
 
@@ -366,8 +353,7 @@ private createChunk(documentId: string, index: number, content: string): Chunk {
 }
 ```
 
-Inject `DocumentService` into `IndexingService` or update metadata through the
-stored `documents-meta.json` after each document is indexed:
+Inject `DocumentService` into `IndexingService` or update metadata through the stored `documents-meta.json` after each document is indexed:
 
 ```ts
 private markIndexed(documentId: string, chunkCount: number): void {
@@ -379,9 +365,7 @@ private markIndexed(documentId: string, chunkCount: number): void {
 }
 ```
 
-Call `markIndexed(doc.id, chunks.length)` after writing each document's chunks.
-When indexing a single document, also update `index-meta.json` for that
-document so `getAllChunks()` can find it.
+Call `markIndexed(doc.id, chunks.length)` after writing each document's chunks. When indexing a single document, also update `index-meta.json` for that document so `getAllChunks()` can find it.
 
 - [ ] **Step 4: Run indexing tests**
 
@@ -488,8 +472,7 @@ Run:
 npm test -- src/services/qa-service.test.ts
 ```
 
-Expected: FAIL because the current service uses mock patterns and generic
-fallbacks.
+Expected: FAIL because the current service uses mock patterns and generic fallbacks.
 
 - [ ] **Step 3: Implement deterministic scoring**
 
@@ -516,8 +499,7 @@ function scoreChunk(questionTokens: string[], chunk: Chunk): number {
 }
 ```
 
-In `ask`, sort chunks by score descending, keep the top three with `score > 0`,
-and build the answer:
+In `ask`, sort chunks by score descending, keep the top three with `score > 0`, and build the answer:
 
 ```ts
 if (relevant.length === 0) {
@@ -536,8 +518,7 @@ const answer = relevant
   .join('\n\n');
 ```
 
-Create citations from the same relevant chunks and set confidence to
-`Math.min(0.95, 0.55 + relevant.length * 0.15)`.
+Create citations from the same relevant chunks and set confidence to `Math.min(0.95, 0.55 + relevant.length * 0.15)`.
 
 - [ ] **Step 4: Run Q&A tests**
 
@@ -648,9 +629,7 @@ app: {
 
 - [ ] **Step 4: Update renderer global types**
 
-Update `src/renderer/types.d.ts` so `window.knowledgeBase.documents.content`
-returns `Promise<string | null>` and `window.knowledgeBase.app.status` returns
-`Promise<AppStatus>`.
+Update `src/renderer/types.d.ts` so `window.knowledgeBase.documents.content` returns `Promise<string | null>` and `window.knowledgeBase.app.status` returns `Promise<AppStatus>`.
 
 - [ ] **Step 5: Run type check**
 
@@ -752,9 +731,7 @@ const [error, setError] = useState<string | null>(null);
 const [isAsking, setIsAsking] = useState(false);
 ```
 
-On startup, call `refreshDocuments()` inside `useEffect`. When selecting a
-document, load content via `window.knowledgeBase.documents.content(doc.id)`.
-When selecting a citation, find and select that document.
+On startup, call `refreshDocuments()` inside `useEffect`. When selecting a document, load content via `window.knowledgeBase.documents.content(doc.id)`. When selecting a citation, find and select that document.
 
 - [ ] **Step 4: Apply three-pane sizing**
 
@@ -768,8 +745,7 @@ Use CSS-in-JS or a small stylesheet so the app layout is:
 </div>
 ```
 
-Use neutral colors such as `#f7f8fa`, `#ffffff`, `#d8dde6`, `#111827`,
-`#374151`, and `#2563eb`. Keep pane borders visible and text compact.
+Use neutral colors such as `#f7f8fa`, `#ffffff`, `#d8dde6`, `#111827`, `#374151`, and `#2563eb`. Keep pane borders visible and text compact.
 
 - [ ] **Step 5: Run type check**
 
@@ -843,8 +819,7 @@ Run:
 npm run dev
 ```
 
-Expected: Electron opens the workspace and automatically lists
-`design-notes.md`, `meeting-summary.txt`, and `retrieval-plan.md`.
+Expected: Electron opens the workspace and automatically lists `design-notes.md`, `meeting-summary.txt`, and `retrieval-plan.md`.
 
 - [ ] **Step 5: Manual behavior check**
 
@@ -871,4 +846,3 @@ git commit -m "fix(app): polish document Q&A verification issues" \
 ```
 
 Expected: no commit is needed if verification found no issues.
-

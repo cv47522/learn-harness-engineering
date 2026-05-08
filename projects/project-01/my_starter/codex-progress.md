@@ -9,9 +9,7 @@
 
 **Goal**:
 
-Implement the Electron document Q&A app end to end: local document import,
-deterministic indexing, grounded Q&A, a three-pane workspace, and final
-verification.
+Implement the Electron document Q&A app end to end: local document import, deterministic indexing, grounded Q&A, a three-pane workspace, and final verification.
 
 **What was done**:
 
@@ -23,28 +21,21 @@ verification.
 ✔ Task 6: Build the three-pane workspace
 ✔ Task 7: Verify the complete app
 
-The session also produced several follow-up fixes after the main feature
-work landed:
+The session also produced several follow-up fixes after the main feature work landed:
 
-- Refreshed startup documents by content hash and source changes so
-  sample-document rescans update existing imports correctly.
+- Refreshed startup documents by content hash and source changes so sample-document rescans update existing imports correctly.
 
-- Separated imported document storage from source metadata so local copies
-  and source-backed startup documents do not conflict.
+- Separated imported document storage from source metadata so local copies and source-backed startup documents do not conflict.
 
-- Rejected unknown document ids during indexing to avoid false-success
-  status updates.
+- Rejected unknown document ids during indexing to avoid false-success status updates.
 
-- Added a refresh request guard so stale workspace snapshots cannot
-  overwrite newer UI state.
+- Added a refresh request guard so stale workspace snapshots cannot overwrite newer UI state.
 
-- Updated document chunk hydration so same-document reindexing refreshes
-  the reader correctly.
+- Updated document chunk hydration so same-document reindexing refreshes the reader correctly.
 
 - Wired the import button to a real file picker and IPC import call.
 
-- Surfaced Q&A failures in the question panel instead of swallowing them
-  in the console.
+- Surfaced Q&A failures in the question panel instead of swallowing them in the console.
 
 Verification completed successfully:
 
@@ -60,26 +51,18 @@ Key branch commits at the end of the session:
 
 **Decisions**:
 
-- Kept the app local and deterministic first, using extraction from the
-  indexed text chunks instead of an external LLM API.
+- Kept the app local and deterministic first, using extraction from the indexed text chunks instead of an external LLM API.
 
-- Limited document support to Markdown and plain text for the first
-  version to keep parsing reliable and testable.
+- Limited document support to Markdown and plain text for the first version to keep parsing reliable and testable.
 
-- Used a three-pane workspace so document browsing, reading, and grounded
-  Q&A stay visible at the same time.
+- Used a three-pane workspace so document browsing, reading, and grounded Q&A stay visible at the same time.
 
 **Issues**:
 
-- The workspace started with unrelated dirty files already present in the
-  repository root, so commits had to be kept narrowly scoped to the app
-  files.
+- The workspace started with unrelated dirty files already present in the repository root, so commits had to be kept narrowly scoped to the app files.
 
-- The initial renderer pass left the import button as a stub and swallowed
-  Q&A failures, both of which were fixed before completion.
+- The initial renderer pass left the import button as a stub and swallowed Q&A failures, both of which were fixed before completion.
 
 **Next session**:
 
-Decide whether to publish `feat/harness-project-01`, or do one more cleanup
-pass for the unrelated repository-root changes that were already present in
-the worktree.
+Decide whether to publish `feat/harness-project-01`, or do one more cleanup pass for the unrelated repository-root changes that were already present in the worktree.

@@ -42,8 +42,7 @@ Scenario 1 in `task-prompt.md` is intentionally shaped like [`underspecified-tas
 
 ### L02 — The Harness Is the Rest of the Agent
 
-> "If you change any of the above harness pieces, you change the effective agent."
-> — [`harness-components.md`](../../docs/en/lectures/lecture-02-what-a-harness-actually-is/code/harness-components.md)
+> "If you change any of the above harness pieces, you change the effective agent." — [`harness-components.md`](../../docs/en/lectures/lecture-02-what-a-harness-actually-is/code/harness-components.md)
 
 A harness is everything **around** the model. The four files in `my_solution/` are concrete instances:
 

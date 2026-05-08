@@ -19,14 +19,9 @@
 
 ## What is this system?
 
-This is a local Electron knowledge-base app. It shows a document list
-on the left, document/detail content in the middle, and a Q&A panel on
-the right. Data is stored locally under
-`app.getPath('userData')/knowledge-base-data/`, not in a database.
+This is a local Electron knowledge-base app. It shows a document list on the left, document/detail content in the middle, and a Q&A panel on the right. Data is stored locally under `app.getPath('userData')/knowledge-base-data/`, not in a database.
 
-This workspace also includes a harness that records feature status,
-verification evidence, and session continuity in repo files rather than
-relying on chat memory.
+This workspace also includes a harness that records feature status, verification evidence, and session continuity in repo files rather than relying on chat memory.
 
 Key harness files:
 
@@ -71,8 +66,7 @@ The app is split into four strict layers:
 - Runs in the main process
 - Stays unit-testable through injected dependencies
 
-Shared cross-process types and IPC channel constants live in
-`src/shared/types.ts`.
+Shared cross-process types and IPC channel constants live in `src/shared/types.ts`.
 
 ## How do I run it?
 
@@ -110,8 +104,7 @@ npm test
 npm run dev:smoke
 ```
 
-Also run any feature-specific checks listed in `feature_list.json`,
-such as `rg` audits for forbidden imports or raw IPC literals.
+Also run any feature-specific checks listed in `feature_list.json`, such as `rg` audits for forbidden imports or raw IPC literals.
 
 Manual verification is separate and requires:
 
@@ -119,8 +112,7 @@ Manual verification is separate and requires:
 npm run dev
 ```
 
-Then walk the `manual_verification_steps` for the relevant feature in
-`feature_list.json`.
+Then walk the `manual_verification_steps` for the relevant feature in `feature_list.json`.
 
 ## What's the current progress?
 
@@ -135,15 +127,10 @@ So 1 of 4 Project 01 features is fully passing.
 
 Current recorded blockers:
 
-- `document-list`: the empty state worked, but after importing sample
-  documents the sidebar did not render one card per document.
-- `question-panel`: the UI showed the input and Ask button, but asking
-  failed with `Cannot read properties of undefined (reading 'qa')`.
-- `data-directory`: manual verification was not completed because the
-  verifier did not know where `app.getPath('userData')` resolved on the
-  host machine.
+- `document-list`: the empty state worked, but after importing sample documents the sidebar did not render one card per document.
+- `question-panel`: the UI showed the input and Ask button, but asking failed with `Cannot read properties of undefined (reading 'qa')`.
+- `data-directory`: manual verification was not completed because the verifier did not know where `app.getPath('userData')` resolved on the host machine.
 
 Latest next step from `codex-progress.md`:
 
-- Investigate the manual `document-list` failure first, because it is
-  the highest-priority feature that is not yet passing.
+- Investigate the manual `document-list` failure first, because it is the highest-priority feature that is not yet passing.
