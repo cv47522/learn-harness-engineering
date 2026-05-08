@@ -1,5 +1,4 @@
 import type { BrowserWindowConstructorOptions } from 'electron';
-import * as path from 'path';
 
 export function buildMainWindowOptions(
   preloadPath: string
@@ -19,6 +18,7 @@ export function buildMainWindowOptions(
 }
 
 export async function collectStartupErrors(services: {
+  sampleDocumentsPath: string;
   scanFolder: (folderPath: string) => {
     imported: number;
     skipped: number;
@@ -26,11 +26,16 @@ export async function collectStartupErrors(services: {
   };
   startIndexing: () => Promise<unknown>;
 }): Promise<string[]> {
-  const startupErrors = [
-    ...services.scanFolder(
-      path.join(process.cwd(), 'data', 'sample-documents')
-    ).errors,
-  ];
+  const startupErrors: string[] = [];
+
+  try {
+    startupErrors.push(
+      ...services.scanFolder(services.sampleDocumentsPath).errors
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    startupErrors.push(`Scan failed: ${message}`);
+  }
 
   try {
     await services.startIndexing();

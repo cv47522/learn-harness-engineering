@@ -28,11 +28,17 @@ function createWindow() {
 
 async function initializeServices() {
   const dataDir = path.join(app.getPath('userData'), 'knowledge-base-data');
+  const sampleDocumentsPath = path.join(
+    process.cwd(),
+    'data',
+    'sample-documents'
+  );
   const persistence = new PersistenceService(dataDir);
   const documentService = new DocumentService(persistence);
   const indexingService = new IndexingService(persistence);
   const qaService = new QaService(persistence, indexingService);
   const startupErrors = await collectStartupErrors({
+    sampleDocumentsPath,
     scanFolder: folderPath => documentService.scanFolder(folderPath),
     startIndexing: () => indexingService.startIndexing(),
   });

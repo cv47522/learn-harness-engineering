@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import * as path from 'path';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildMainWindowOptions,
   collectStartupErrors,
@@ -11,6 +12,8 @@ describe('main window launch helpers', () => {
     expect(options).toMatchObject({
       width: 1200,
       height: 800,
+      minWidth: 800,
+      minHeight: 600,
       webPreferences: {
         preload: '/tmp/preload.js',
         contextIsolation: true,
@@ -21,20 +24,80 @@ describe('main window launch helpers', () => {
   });
 
   it('collects folder scan errors without throwing', async () => {
+    const scanFolder = vi.fn().mockReturnValue({
+      imported: 0,
+      skipped: 0,
+      errors: ['Folder not found: /missing'],
+    });
+
     const startupErrors = await collectStartupErrors({
-      scanFolder: () => ({
-        imported: 0,
-        skipped: 0,
-        errors: ['Folder not found: /missing'],
-      }),
+      sampleDocumentsPath: path.join(process.cwd(), 'data', 'sample-documents'),
+      scanFolder,
       startIndexing: async () => {
         throw new Error('index exploded');
       },
     });
 
+    expect(scanFolder).toHaveBeenCalledWith(
+      path.join(process.cwd(), 'data', 'sample-documents')
+    );
     expect(startupErrors).toEqual([
       'Folder not found: /missing',
       'Indexing failed: index exploded',
+    ]);
+  });
+
+  it('returns no startup errors when scan and indexing succeed', async () => {
+    const startupErrors = await collectStartupErrors({
+      sampleDocumentsPath: '/tmp/sample-documents',
+      scanFolder: () => ({
+        imported: 2,
+        skipped: 0,
+        errors: [],
+      }),
+      startIndexing: async () => undefined,
+    });
+
+    expect(startupErrors).toEqual([]);
+  });
+
+  it('captures a thrown scanFolder error', async () => {
+    const startupErrors = await collectStartupErrors({
+      sampleDocumentsPath: '/tmp/sample-documents',
+      scanFolder: () => {
+        throw new Error('scan exploded');
+      },
+      startIndexing: async () => undefined,
+    });
+
+    expect(startupErrors).toEqual(['Scan failed: scan exploded']);
+  });
+
+  it('awaits indexing after the scan step', async () => {
+    const calls: string[] = [];
+
+    const startupErrors = await collectStartupErrors({
+      sampleDocumentsPath: '/tmp/sample-documents',
+      scanFolder: folderPath => {
+        calls.push(`scan:${folderPath}`);
+        return {
+          imported: 0,
+          skipped: 0,
+          errors: [],
+        };
+      },
+      startIndexing: async () => {
+        calls.push('index:start');
+        await Promise.resolve();
+        calls.push('index:end');
+      },
+    });
+
+    expect(startupErrors).toEqual([]);
+    expect(calls).toEqual([
+      'scan:/tmp/sample-documents',
+      'index:start',
+      'index:end',
     ]);
   });
 });
