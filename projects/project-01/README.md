@@ -45,7 +45,7 @@ Scenario 1 in `task-prompt.md` is intentionally shaped like [`underspecified-tas
 > "If you change any of the above harness pieces, you change the effective agent."
 > — [`harness-components.md`](../../docs/en/lectures/lecture-02-what-a-harness-actually-is/code/harness-components.md)
 
-A harness is everything **around** the model. The five files in `my_solution/` are concrete instances:
+A harness is everything **around** the model. The four files in `my_solution/` are concrete instances:
 
 | L02 Component          | `my_solution/` file             |
 | ---------------------- | ------------------------------- |
@@ -55,6 +55,8 @@ A harness is everything **around** the model. The five files in `my_solution/` a
 | Session memory         | `codex-progress.md`             |
 | Layer boundary rules   | `docs/ARCHITECTURE.md`          |
 | Bash + file tools      | Agent tooling (not a repo file) |
+
+> **Layer boundary rules** (the fifth L02 component) are not instantiated in `my_solution/`. The project doc's minimal harness is `AGENTS.md + init.sh + feature_list.json`; we keep `codex-progress.md` for session continuity and let agents infer layer rules from `src/` structure. `solution/` retains a `docs/ARCHITECTURE.md` as the P02-grade reference — see the Harness Audit below.
 
 The demo [`harness-vs-no-harness.ts`](../../docs/en/lectures/lecture-02-what-a-harness-actually-is/code/harness-vs-no-harness.ts) shows how rules + verification + stop conditions catch problems a no-harness run silently passes.
 
@@ -170,7 +172,7 @@ artifacts.
 
 ## Harness Audit (2026-05-08)
 
-This section captures the actual workspace state on 2026-05-08, after running the experiment. It exists so a future reader does not confuse the **course-level summary** ("P01's harness is `AGENTS.md` + `init.sh` + `feature_list.json`") with the **experiment-level result** (five files in `my_solution/`, seven files in `solution/`).
+This section captures the actual workspace state on 2026-05-08, after running the experiment. It exists so a future reader does not confuse the **course-level summary** ("P01's harness is `AGENTS.md` + `init.sh` + `feature_list.json`") with the **experiment-level result** (four files in `my_solution/`, seven files in `solution/`).
 
 ### File presence: `solution/` vs. `my_solution/`
 

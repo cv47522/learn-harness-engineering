@@ -50,7 +50,7 @@ The "Read AGENTS.md first" line is harmless when there is no `AGENTS.md` (the ag
 **Pre-condition**: the relevant feature is `not_started`, `in_progress`, or `blocked` in `feature_list.json`. If the feature is already `awaiting_manual_verification` or `passing`, use Scenario 3 (evidence pass) or Scenario 4 (planned multi-feature work) instead.
 
 ```
-(Read AGENTS.md, docs/ARCHITECTURE.md, codex-progress.md, and feature_list.json first.)
+(Read AGENTS.md, codex-progress.md, and feature_list.json first.)
 
 Pick the highest-priority feature in feature_list.json that is not yet `awaiting_manual_verification` or `passing`. Make the minimum change in src/ needed to make every command in that feature's `automated_verification` array succeed.
 

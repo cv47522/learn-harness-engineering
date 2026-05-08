@@ -12,13 +12,12 @@ Before writing any code:
 
 1. Confirm the working directory with `pwd`.
 2. Read this file completely.
-3. Read `docs/ARCHITECTURE.md` for the four-layer Electron rules.
-4. Read `codex-progress.md` for the latest verified state and next
+3. Read `codex-progress.md` for the latest verified state and next
    step.
-5. Read `feature_list.json` and pick the highest-priority unfinished
+4. Read `feature_list.json` and pick the highest-priority unfinished
    feature.
-6. Review recent commits with `git log --oneline -5`.
-7. Run `./init.sh` to verify the project still builds and tests pass.
+5. Review recent commits with `git log --oneline -5`.
+6. Run `./init.sh` to verify the project still builds and tests pass.
 
 If `./init.sh` fails on a step you did not introduce, fix that first.
 Do not pile new feature work on top of broken baseline verification.
@@ -118,7 +117,6 @@ failure.
 - `feature_list.json` -- source of truth for feature state.
 - `codex-progress.md` -- session log and current verified status.
 - `init.sh` -- standard startup and verification path.
-- `docs/ARCHITECTURE.md` -- hard layer boundaries.
 
 ## End of Session
 

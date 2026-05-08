@@ -31,7 +31,6 @@ relying on chat memory.
 Key harness files:
 
 - `AGENTS.md`
-- `docs/ARCHITECTURE.md`
 - `feature_list.json`
 - `codex-progress.md`
 - `init.sh`
