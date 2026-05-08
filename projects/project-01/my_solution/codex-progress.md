@@ -2,6 +2,29 @@
 
 ## Project 01: Baseline vs Minimal Harness
 
+## Awaiting Manual Verification
+
+Features that have cleared every automated gate (`npm run check`,
+`npm test`, `npm run dev:smoke`, plus their per-feature
+`automated_verification` audits) and still need a human to run
+`npm run dev` and walk the steps in `manual_verification_steps`.
+
+When the agent moves a feature into `awaiting_manual_verification`
+in `feature_list.json`, it appends a checkbox here. The human runs
+`npm run dev` once, walks every queued feature in a single sitting,
+and then either:
+
+- promotes the feature to `passing` in `feature_list.json` with
+  `manual_evidence` filled, then checks the box here, OR
+- moves it to `blocked` with the failure recorded, and leaves the
+  box unchecked.
+
+Empty when nothing is queued.
+
+- [ ] (none)
+
+## Session History
+
 ### Session 1 -- 2026-05-07
 
 **Duration**: TBD

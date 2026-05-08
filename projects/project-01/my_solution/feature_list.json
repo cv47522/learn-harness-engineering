@@ -1,72 +1,99 @@
 {
   "project": "project-01",
   "description": "Baseline Electron knowledge base with minimal harness",
-  "last_updated": "2026-05-07",
+  "last_updated": "2026-05-08",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
-    "do_not_skip_verification": true
+    "do_not_skip_verification": true,
+    "agents_do_not_run_npm_run_dev": true
   },
   "status_legend": {
     "not_started": "Work has not begun.",
     "in_progress": "The feature is the current active task.",
+    "awaiting_manual_verification": "Automated checks pass and evidence is recorded; a human still needs to run npm run dev and complete the manual_verification_steps before the feature can reach passing.",
     "blocked": "Work cannot continue until a documented blocker is resolved.",
-    "passing": "Required verification has passed and evidence is recorded."
+    "passing": "Required automated and manual verification both passed and evidence is recorded."
   },
   "features": [
     {
       "id": "window-launch",
+      "priority": 1,
       "name": "Window Launch",
       "description": "Electron app opens a BrowserWindow with correct dimensions and preload script",
       "status": "not_started",
-      "verification": [
-        "npm run dev launches a window at 1200x800",
-        "webPreferences has contextIsolation: true and nodeIntegration: false",
-        "no console errors at launch"
+      "automated_verification": [
+        "npm test -- src/main/window-launch.test.ts confirms buildMainWindowOptions returns 1200x800 with contextIsolation: true and nodeIntegration: false",
+        "npm run check passes"
       ],
-      "evidence": [],
+      "manual_verification_steps": [
+        "npm run dev launches a window titled 'Knowledge Base' at 1200x800",
+        "DevTools console shows no errors during startup",
+        "closing the window exits the app cleanly"
+      ],
+      "automated_evidence": [],
+      "manual_evidence": [],
       "testedAt": "",
       "notes": ""
     },
     {
       "id": "document-list",
+      "priority": 2,
       "name": "Document List Panel",
       "description": "Left sidebar shows imported documents with empty state message",
       "status": "not_started",
-      "verification": [
+      "automated_verification": [
         "DocumentList renders the empty-state message when no documents exist",
-        "DocumentList renders one card per document when data is present",
-        "no fs/path imports appear in the renderer for this view"
+        "DocumentList renders one button per document when data is present",
+        "rg \"from '(fs|path)'\" src/renderer returns no matches"
       ],
-      "evidence": [],
+      "manual_verification_steps": [
+        "npm run dev shows the empty-state copy in the left sidebar before any import",
+        "after importing or scanning sample documents, the sidebar renders one card per document"
+      ],
+      "automated_evidence": [],
+      "manual_evidence": [],
       "testedAt": "",
       "notes": ""
     },
     {
       "id": "question-panel",
+      "priority": 3,
       "name": "Question Panel",
       "description": "Bottom input bar accepts questions and submits via IPC",
       "status": "not_started",
-      "verification": [
-        "QuestionPanel renders a text input plus an Ask button",
-        "submitting via Enter or click calls window.knowledgeBase.qa.ask",
-        "the IPC channel name comes from src/shared/types.ts IPC_CHANNELS"
+      "automated_verification": [
+        "QuestionPanel renders a text input plus an Ask button (server-rendered HTML test)",
+        "submitQuestion helper trims input, blocks empty/concurrent submissions, and forwards via the provided onAsk callback",
+        "rg \"ASK_QUESTION|qa:ask\" src/preload src/renderer src/shared confirms the channel name flows through IPC_CHANNELS rather than raw string literals in the renderer"
       ],
-      "evidence": [],
+      "manual_verification_steps": [
+        "npm run dev shows the input and Ask button in the right panel",
+        "pressing Enter and clicking Ask both submit the same trimmed question and update the visible answer/history",
+        "no console errors appear during a Q&A flow"
+      ],
+      "automated_evidence": [],
+      "manual_evidence": [],
       "testedAt": "",
       "notes": ""
     },
     {
       "id": "data-directory",
+      "priority": 4,
       "name": "Data Directory",
       "description": "PersistenceService creates and manages userData/knowledge-base-data directory",
       "status": "not_started",
-      "verification": [
-        "ensureDirectories() creates data, documents, and index folders under app.getPath('userData')",
-        "subsequent runs do not throw when the directories already exist",
-        "no other code in src/ creates these paths directly"
+      "automated_verification": [
+        "PersistenceService creates dataDir, documentsDir, and indexDir under the supplied root",
+        "ensureDirectories() can run twice without throwing",
+        "rg \"knowledge-base-data|mkdirSync\\(\" src confirms managed directory creation stays in PersistenceService"
       ],
-      "evidence": [],
+      "manual_verification_steps": [
+        "after first npm run dev on a clean profile, knowledge-base-data/ exists under app.getPath('userData') with documents/ and index/ subfolders",
+        "a second npm run dev does not throw on the existing directories"
+      ],
+      "automated_evidence": [],
+      "manual_evidence": [],
       "testedAt": "",
       "notes": ""
     }
