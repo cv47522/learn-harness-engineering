@@ -439,3 +439,21 @@ meant to support.
 
 If you want, I can update feature_list.json and codex-progress.md with the two findings the codex agent reported
 (qa-undefined + file.path deprecation), so the next session has a clean inbox.
+
+---
+
+User:
+
+Ref:
+
+- Experiment Workflow: `learn-harness-engineering/projects/project-01/README.md`
+
+Tasks:
+
+- Verify if the harness files of `my_solution` for `learn-harness-engineering/projects/project-01/` align with `learn-harness-engineering/projects/README.md`:
+  - AGENTS.md
+  - init.sh
+  - feature_list.json + codex-progress.md (Their contents seem not updated by the codex agent after executing `learn-harness-engineering/projects/project-01/docs/superpowers/plans/2026-05-08-all-features-repair.md`. Should I re-copy `my_starter` & re-run `learn-harness-engineering/projects/project-01/task-prompt.md` for `my_solution`?)
+  - ARCHITECTURE.md (This isn't needed based on `learn-harness-engineering/projects/README.md`? Should I re-copy `my_starter` & re-run `learn-harness-engineering/projects/project-01/task-prompt.md` for `my_solution`?)
+
+- Compare which harness files are better between the original `learn-harness-engineering/projects/project-01/solution` & `learn-harness-engineering/projects/project-01/my_solution`.
