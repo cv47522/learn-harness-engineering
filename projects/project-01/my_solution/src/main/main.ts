@@ -45,8 +45,8 @@ async function initializeServices() {
   });
 }
 
-app.whenReady().then(() => {
-  void initializeServices();
+app.whenReady().then(async () => {
+  await initializeServices();
   createWindow();
 
   app.on('activate', () => {
