@@ -10,6 +10,25 @@ interface Props {
   message?: string | null;
 }
 
+export async function submitQuestion({
+  question,
+  isAsking,
+  onAsk,
+}: {
+  question: string;
+  isAsking: boolean;
+  onAsk: (question: string) => Promise<void> | void;
+}) {
+  const trimmedQuestion = question.trim();
+
+  if (!trimmedQuestion || isAsking) {
+    return false;
+  }
+
+  await onAsk(trimmedQuestion);
+  return true;
+}
+
 export function QuestionPanel({
   onAsk,
   response,
@@ -20,16 +39,13 @@ export function QuestionPanel({
 }: Props) {
   const [question, setQuestion] = useState('');
 
-  const submitQuestion = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmedQuestion = question.trim();
+    const submitted = await submitQuestion({ question, isAsking, onAsk });
 
-    if (!trimmedQuestion || isAsking) {
-      return;
+    if (submitted) {
+      setQuestion('');
     }
-
-    await onAsk(trimmedQuestion);
-    setQuestion('');
   };
 
   const citations = response?.citations ?? [];
@@ -60,7 +76,7 @@ export function QuestionPanel({
           </div>
         </div>
 
-        <form onSubmit={submitQuestion} style={{ display: 'flex', gap: '8px' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '8px' }}>
           <input
             value={question}
             onChange={event => setQuestion(event.target.value)}
