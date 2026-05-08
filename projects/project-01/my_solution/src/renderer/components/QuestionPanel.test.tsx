@@ -16,6 +16,7 @@ describe('QuestionPanel', () => {
       />
     );
 
+    expect(html).toContain('<input');
     expect(html).toContain('Ask about the selected documents...');
     expect(html).toContain('>Ask<');
   });
