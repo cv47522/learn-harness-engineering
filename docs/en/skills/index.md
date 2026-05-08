@@ -27,15 +27,15 @@ To use it with Claude Code, copy the `harness-creator/` directory into your proj
 
 The skill includes 7 focused reference documents:
 
-| Pattern | When to Use |
-|---------|-------------|
-| Memory Persistence | Agent forgets between sessions |
-| Skill Runtime | Package reusable workflows as skills |
-| Context Engineering | Context budget management, JIT loading |
-| Tool Registry | Tool safety, concurrency control |
-| Multi-Agent Coordination | Parallelism, specialization workflows |
-| Lifecycle & Bootstrap | Hooks, background tasks, initialization |
-| Gotchas | 15 non-obvious failure modes with fixes |
+| Pattern                  | When to Use                             |
+| ------------------------ | --------------------------------------- |
+| Memory Persistence       | Agent forgets between sessions          |
+| Skill Runtime            | Package reusable workflows as skills    |
+| Context Engineering      | Context budget management, JIT loading  |
+| Tool Registry            | Tool safety, concurrency control        |
+| Multi-Agent Coordination | Parallelism, specialization workflows   |
+| Lifecycle & Bootstrap    | Hooks, background tasks, initialization |
+| Gotchas                  | 15 non-obvious failure modes with fixes |
 
 ### Templates
 
