@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { Citation, QAHistory, QAResponse } from '../../shared/types';
 
 interface Props {
@@ -10,23 +10,39 @@ interface Props {
   message?: string | null;
 }
 
+interface SubmissionGuard {
+  current: boolean;
+}
+
 export async function submitQuestion({
   question,
   isAsking,
   onAsk,
+  inFlight,
 }: {
   question: string;
   isAsking: boolean;
   onAsk: (question: string) => Promise<void> | void;
+  inFlight?: SubmissionGuard;
 }) {
   const trimmedQuestion = question.trim();
 
-  if (!trimmedQuestion || isAsking) {
+  if (!trimmedQuestion || isAsking || inFlight?.current) {
     return false;
   }
 
-  await onAsk(trimmedQuestion);
-  return true;
+  if (inFlight) {
+    inFlight.current = true;
+  }
+
+  try {
+    await onAsk(trimmedQuestion);
+    return true;
+  } finally {
+    if (inFlight) {
+      inFlight.current = false;
+    }
+  }
 }
 
 export function QuestionPanel({
@@ -38,10 +54,16 @@ export function QuestionPanel({
   message,
 }: Props) {
   const [question, setQuestion] = useState('');
+  const inFlight = useRef(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const submitted = await submitQuestion({ question, isAsking, onAsk });
+    const submitted = await submitQuestion({
+      question,
+      isAsking,
+      onAsk,
+      inFlight,
+    });
 
     if (submitted) {
       setQuestion('');

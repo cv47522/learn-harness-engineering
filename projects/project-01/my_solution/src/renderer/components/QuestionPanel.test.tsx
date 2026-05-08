@@ -45,4 +45,37 @@ describe('QuestionPanel', () => {
     ).toBe(false);
     expect(onAsk).not.toHaveBeenCalled();
   });
+
+  it('rejects overlapping submissions before the parent rerenders', async () => {
+    let resolveFirstAsk = () => {};
+    const firstAsk = new Promise<void>(resolve => {
+      resolveFirstAsk = resolve;
+    });
+    const onAsk = vi.fn(() => firstAsk);
+    const inFlight = { current: false };
+
+    const firstSubmit = submitQuestion({
+      question: 'What changed?',
+      isAsking: false,
+      onAsk,
+      inFlight,
+    });
+
+    expect(inFlight.current).toBe(true);
+
+    const secondSubmit = await submitQuestion({
+      question: 'What changed again?',
+      isAsking: false,
+      onAsk,
+      inFlight,
+    });
+
+    expect(secondSubmit).toBe(false);
+    expect(onAsk).toHaveBeenCalledTimes(1);
+
+    resolveFirstAsk();
+
+    await expect(firstSubmit).resolves.toBe(true);
+    expect(inFlight.current).toBe(false);
+  });
 });
