@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import * as path from 'path';
 import { registerIpcHandlers } from './ipc-handlers';
+import { buildMainWindowOptions, collectStartupErrors } from './window-launch';
 import { DocumentService } from '../services/document-service';
 import { QaService } from '../services/qa-service';
 import { IndexingService } from '../services/indexing-service';
@@ -9,18 +10,8 @@ import { PersistenceService } from '../services/persistence-service';
 let mainWindow: BrowserWindow | null = null;
 
 function createWindow() {
-  mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    minWidth: 800,
-    minHeight: 600,
-    webPreferences: {
-      preload: path.join(__dirname, '..', 'preload', 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-    },
-    title: 'Knowledge Base',
-  });
+  const preloadPath = path.join(__dirname, '..', 'preload', 'preload.js');
+  mainWindow = new BrowserWindow(buildMainWindowOptions(preloadPath));
 
   // In development, load from Vite dev server or built renderer
   const isDev = !app.isPackaged;
@@ -35,21 +26,15 @@ function createWindow() {
   });
 }
 
-function initializeServices() {
+async function initializeServices() {
   const dataDir = path.join(app.getPath('userData'), 'knowledge-base-data');
   const persistence = new PersistenceService(dataDir);
   const documentService = new DocumentService(persistence);
   const indexingService = new IndexingService(persistence);
   const qaService = new QaService(persistence, indexingService);
-  const startupErrors: string[] = [];
-
-  const sampleDocumentsDir = path.join(process.cwd(), 'data', 'sample-documents');
-  const scanResult = documentService.scanFolder(sampleDocumentsDir);
-  startupErrors.push(...scanResult.errors);
-
-  void indexingService.startIndexing().catch(error => {
-    const message = error instanceof Error ? error.message : String(error);
-    startupErrors.push(`Indexing failed: ${message}`);
+  const startupErrors = await collectStartupErrors({
+    scanFolder: folderPath => documentService.scanFolder(folderPath),
+    startIndexing: () => indexingService.startIndexing(),
   });
 
   registerIpcHandlers(ipcMain, {
@@ -61,7 +46,7 @@ function initializeServices() {
 }
 
 app.whenReady().then(() => {
-  initializeServices();
+  void initializeServices();
   createWindow();
 
   app.on('activate', () => {
