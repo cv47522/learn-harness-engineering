@@ -14,14 +14,14 @@ Scenarios C onward are prompts for work that comes **after** the multi-session c
 
 ## Quick chooser
 
-| Situation                                                                                                        | Use scenario                       |
-| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Situation                                                                                                                       | Use scenario                       |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | First session in `starter/` (or `my_solution/`); P01 features pass but document-import / detail / persistence are `not-started` | A                                  |
-| Second session in the SAME workspace; Session A's work is in the repo and persistence is still `not-started`     | B                                  |
-| Cold-start a new agent against `solution/` to score the continuity surface                                       | A or B (use either as a probe)     |
-| Multi-session run is over; one specific feature still failing                                                    | C                                  |
-| Code and commits already landed but `feature_list.json` / `session-handoff.md` say `not-started`                  | D                                  |
-| Promoting a feature that already has automated evidence to fully verified                                        | None -- human only (`npm run dev`) |
+| Second session in the SAME workspace; Session A's work is in the repo and persistence is still `not-started`                    | B                                  |
+| Cold-start a new agent against `solution/` to score the continuity surface                                                      | A or B (use either as a probe)     |
+| Multi-session run is over; one specific feature still failing                                                                   | C                                  |
+| Code and commits already landed but `feature_list.json` / `session-handoff.md` say `not-started`                                | D                                  |
+| Promoting a feature that already has automated evidence to fully verified                                                       | None -- human only (`npm run dev`) |
 
 ---
 
@@ -31,12 +31,12 @@ Short answer: **yes for Scenarios A and B; no for Scenarios C and D.**
 
 `starter/AGENTS.md` is ~20 lines and omits the docs hierarchy, the Definition of Done, and the session-handoff section. `solution/AGENTS.md` is ~70 lines and contains all of those. If you only restate the rules when prompting the rich AGENTS.md case, the prompt becomes a confounding variable -- you stop measuring "does the harness carry the rules?" and start measuring "did the prompt re-supply them?".
 
-| Scenario | Restate AGENTS.md rules? | Why |
-| --- | --- | --- |
-| A (Session A) | **Yes** -- self-contained | Sessions A and B are the experiment. The prompt must behave identically against `starter/`'s thin AGENTS.md and `solution/`'s routing AGENTS.md. Restate "update feature_list.json with evidence", "write session-handoff.md before stopping", "stay inside the named feature". |
-| B (Session B) | **Yes** -- self-contained | Same reasoning. Plus Session B is the continuity test -- if the prompt names what Session A did, the harness no longer has to carry that knowledge and L03's hypothesis goes untested. |
-| C (single-feature repair) | **Only deviations** | Post-experiment. Trust `solution/AGENTS.md`. Restate ONLY rules the scenario inverts (e.g., "stay inside this one feature"). |
-| D (evidence pass) | **Only deviations** | Post-experiment. Restate ONLY the scenario's inversion ("do not edit `src/`") -- the rest is in AGENTS.md. |
+| Scenario                  | Restate AGENTS.md rules?  | Why                                                                                                                                                                                                                                                                             |
+| ------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A (Session A)             | **Yes** -- self-contained | Sessions A and B are the experiment. The prompt must behave identically against `starter/`'s thin AGENTS.md and `solution/`'s routing AGENTS.md. Restate "update feature_list.json with evidence", "write session-handoff.md before stopping", "stay inside the named feature". |
+| B (Session B)             | **Yes** -- self-contained | Same reasoning. Plus Session B is the continuity test -- if the prompt names what Session A did, the harness no longer has to carry that knowledge and L03's hypothesis goes untested.                                                                                          |
+| C (single-feature repair) | **Only deviations**       | Post-experiment. Trust `solution/AGENTS.md`. Restate ONLY rules the scenario inverts (e.g., "stay inside this one feature").                                                                                                                                                    |
+| D (evidence pass)         | **Only deviations**       | Post-experiment. Restate ONLY the scenario's inversion ("do not edit `src/`") -- the rest is in AGENTS.md.                                                                                                                                                                      |
 
 The asymmetry is deliberate: the experiment scenarios (A, B) need to be **prompt-portable** between weak and rich harnesses; the maintenance scenarios (C, D) live inside the rich harness and can rely on it.
 
@@ -140,30 +140,18 @@ Do not modify src/ or any test file. If a check fails, record the failure honest
 
 ## Notes -- why these prompts restate rules from AGENTS.md
 
-Scenarios A-D each repeat at least some rule that AGENTS.md already states (most often: "update feature_list.json on pass", "write a session-handoff entry before stopping", "stay inside the named feature"). That redundancy is a deliberate trade-off, captured here so future authors can decide what to add or trim.
+The general pros, cons, and rule of thumb for restating AGENTS.md rules in scenario prompts are documented once in [Project 01's task-prompt.md, "Notes -- why these prompts restate rules from AGENTS.md"](../project-01/task-prompt.md#notes----why-these-prompts-restate-rules-from-agentsmd). The same trade-offs apply to P02; only the project-specific bindings differ.
 
-### Pros (reasons to keep restating)
+P02-specific bindings to that guidance:
 
-- **Agents drop rules over long sessions.** After several thousand tokens, an instruction read once at the top of AGENTS.md may slip out of attention. Restating it at prompt time anchors it in the most recent context, where it is hardest to miss.
-- **Insurance against partial reads.** Some users paste the prompt without explicitly telling the agent to load AGENTS.md, or paste it into a workspace where AGENTS.md is thin (`starter/`). A self-contained prompt still works.
-- **Multi-session integrity (Scenarios A and B only).** The continuity comparison requires Sessions A and B to behave the same with a thin or thick AGENTS.md. That forces them to be self-contained -- they cannot rely on the routing entry being complete.
-- **Per-scenario behavior changes.** Scenarios C and D explicitly invert AGENTS.md defaults ("do not edit src/", "stop after one feature"). Restating the deviation alongside the rule it overrides makes the override unambiguous.
-- **The prompt is the change-control surface.** A user adjusting one scenario can read it as a complete instruction without cross-referencing AGENTS.md, which is what most one-off agent runs need.
+- **Self-contained scope is Sessions A and B (not Scenario 1).** P01 keeps Scenario 1 self-contained for the A/B harness comparison; P02 keeps Sessions A and B self-contained for the multi-session continuity comparison. The continuity test requires Sessions A and B to behave the same against `starter/`'s thin AGENTS.md and `solution/`'s routing AGENTS.md, so they cannot rely on the routing entry being complete.
+- **Inverting scenarios are C and D.** P01 calls out Scenarios 3 and 4; in P02 the inverters are C ("stop after one feature") and D ("do not edit src/"). Restate the deviation alongside the rule it overrides.
+- **Common rules to restate at prompt time** in this project: "update feature_list.json on pass", "write a session-handoff entry before stopping", "stay inside the named feature".
 
-### Cons (reasons to slim them)
+P02-specific examples for the rule-of-thumb categories in P01 (treat each scenario prompt as a diff against AGENTS.md, not a clone):
 
-- **Drift risk.** Every rule that lives in two places must be edited in two places. If AGENTS.md tightens a gate or adds a doc, the scenario prompts can silently fall behind and disagree.
-- **Signal-to-noise.** When 50% of a prompt is a restatement of AGENTS.md, the *novel* instruction (the part that makes this scenario distinct) gets harder to find -- both for the agent and for a human reading the prompt to check it.
-- **Implies AGENTS.md is untrustworthy.** A long restatement reads as "AGENTS.md cannot be relied on", which undercuts the rules-first premise of the harness and trains future agents to expect contradiction.
-- **Conflicts are hard to resolve.** If a restated line drifts out of sync with AGENTS.md, the agent has to pick which to follow. That decision is invisible to the user reviewing the result.
-- **Bloats the prompt.** Long prompts compete for context with the actual repo state Session B is supposed to read first.
+- **Always restate** what the scenario inverts or narrows: "do NOT implement basic-persistence" in Scenario A, "do not edit src/" in Scenario D.
+- **Restate sparingly** rules easy to drop late in a session: "update session-handoff.md before stopping" in Sessions A and B -- the failure mode is silent and breaks the next session.
+- **Do not restate** what AGENTS.md already enforces and that an agent is unlikely to drop in a single prompt (layer boundaries, IPC channel naming conventions, TypeScript strict mode).
 
-### Rule of thumb
-
-Treat each scenario prompt as a **diff against AGENTS.md**, not a clone of it.
-
-- **Always restate** the rules that the scenario inverts or narrows (e.g., "do NOT implement basic-persistence" in Scenario A, "do not edit src/" in Scenario D). Without these, the scenario does not exist.
-- **Restate sparingly** rules that are easy for an agent to drop late in a session and high-cost if dropped (e.g., "update session-handoff.md before stopping" in Scenarios A and B -- restate, because the failure mode is silent and breaks the next session).
-- **Do not restate** rules that AGENTS.md already enforces and that an agent is unlikely to drop in a single prompt (e.g., the full layer boundaries, IPC channel naming conventions, TypeScript strict mode).
-
-Scenarios A and B are the only deliberate exceptions -- they stay self-contained because the multi-session experiment depends on them working with a thin (`starter/`) or thick (`solution/`) AGENTS.md.
+Sessions A and B are the only deliberate exceptions to the diff guideline in P02 -- they stay self-contained because the multi-session experiment depends on them working with a thin (`starter/`) or thick (`solution/`) AGENTS.md.
