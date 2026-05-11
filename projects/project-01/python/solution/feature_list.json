@@ -1,0 +1,42 @@
+{
+  "project": "project-01-python",
+  "description": "Baseline FastAPI knowledge base with minimal harness",
+  "features": [
+    {
+      "id": "server-launch",
+      "name": "Server Launch",
+      "description": "uvicorn boots kb.app and GET /healthz returns 200 with {\"status\":\"ok\"}",
+      "status": "pass",
+      "evidence": "uv run tox -e e2e -- tests/e2e/01_server_launch.robot -> 1 critical test, 1 passed",
+      "verification": "uv run tox -e e2e -- tests/e2e/01_server_launch.robot",
+      "testedAt": "2026-05-11T10:00:00Z"
+    },
+    {
+      "id": "document-list",
+      "name": "Document List",
+      "description": "GET /documents returns [] on empty store and lists documents dropped into the documents directory",
+      "status": "pass",
+      "evidence": "uv run pytest tests/unit/test_documents.py -> 4 passed; uv run tox -e e2e -- tests/e2e/02_documents.robot -> 2 critical tests, 2 passed",
+      "verification": "uv run pytest tests/unit/test_documents.py && uv run tox -e e2e -- tests/e2e/02_documents.robot",
+      "testedAt": "2026-05-11T10:05:00Z"
+    },
+    {
+      "id": "qa-endpoint",
+      "name": "Q&A Endpoint",
+      "description": "POST /ask returns a deterministic answer with at least one citation, including a fallback citation when the document store is empty",
+      "status": "pass",
+      "evidence": "uv run pytest tests/unit/test_qa.py -> 4 passed; uv run tox -e e2e -- tests/e2e/03_ask.robot -> 2 critical tests, 2 passed",
+      "verification": "uv run pytest tests/unit/test_qa.py && uv run tox -e e2e -- tests/e2e/03_ask.robot",
+      "testedAt": "2026-05-11T10:08:00Z"
+    },
+    {
+      "id": "data-directory",
+      "name": "Data Directory",
+      "description": "App startup ensures ${KB_DATA_DIR:-~/.kb/data}/documents and /index exist on disk",
+      "status": "pass",
+      "evidence": "uv run pytest tests/unit/test_persistence.py -> 4 passed; uv run tox -e e2e -- tests/e2e/04_data_directory.robot -> 2 critical tests, 2 passed",
+      "verification": "uv run pytest tests/unit/test_persistence.py && uv run tox -e e2e -- tests/e2e/04_data_directory.robot",
+      "testedAt": "2026-05-11T10:10:00Z"
+    }
+  ]
+}
