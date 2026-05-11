@@ -1,0 +1,132 @@
+{
+  "project": "project-01",
+  "description": "Baseline Electron knowledge base with minimal harness",
+  "last_updated": "2026-05-08",
+  "rules": {
+    "single_active_feature": true,
+    "pass_requires_evidence": true,
+    "do_not_skip_verification": true,
+    "agents_do_not_run_npm_run_dev": true
+  },
+  "status_legend": {
+    "not_started": "Work has not begun.",
+    "in_progress": "The feature is the current active task.",
+    "awaiting_manual_verification": "Automated checks pass and evidence is recorded; a human still needs to run npm run dev and complete the manual_verification_steps before the feature can reach pass.",
+    "blocked": "Work cannot continue until a documented blocker is resolved.",
+    "pass": "Required automated and manual verification both passed and evidence is recorded."
+  },
+  "features": [
+    {
+      "id": "window-launch",
+      "priority": 1,
+      "name": "Window Launch",
+      "description": "Electron app opens a BrowserWindow with correct dimensions and preload script",
+      "status": "pass",
+      "automated_verification": [
+        "npm test -- src/main/window-launch.test.ts confirms buildMainWindowOptions returns 1200x800 with contextIsolation: true and nodeIntegration: false",
+        "npm run check passes"
+      ],
+      "manual_verification_steps": [
+        "npm run dev launches a window titled 'Knowledge Base' at 1200x800",
+        "DevTools console shows no errors during startup",
+        "closing the window exits the app cleanly"
+      ],
+      "automated_evidence": [
+        "npm test (2026-05-08): src/main/window-launch.test.ts 5/5 passed (full run 30/30 across 8 files)",
+        "npm run check (2026-05-08): tsc --noEmit clean for tsconfig.node.json and tsconfig.json (0 errors)",
+        "npm run dev:smoke (2026-05-08, after WSL GPU fix in src/main/main.ts): PASS -- Electron held alive for the smoke window with no app-level errors",
+        "Repair commits landed on this branch: 7289aa8 fix(window-launch): stabilize BrowserWindow startup; 0f1fccb fix(window-launch): await service startup before first window; 218c9d3 fix(window-launch): harden startup error collection"
+      ],
+      "manual_evidence": [
+        "npm run dev (2026-05-08): launched a window titled 'Knowledge Base' at 1200x800",
+        "DevTools console showed no errors during startup",
+        "closing the window exited the app cleanly"
+      ],
+      "testedAt": "2026-05-08",
+      "notes": "All automated gates clear including dev:smoke. The earlier dev:smoke failure (viz_main_impl.cc GPU-init error on WSL2) was resolved by adding WSL detection to src/main/main.ts that calls app.disableHardwareAcceleration() and the disable-gpu/disable-software-rasterizer command-line switches. See codex-progress.md Session 3."
+    },
+    {
+      "id": "document-list",
+      "priority": 2,
+      "name": "Document List Panel",
+      "description": "Left sidebar shows imported documents with empty state message",
+      "status": "blocked",
+      "automated_verification": [
+        "DocumentList renders the empty-state message when no documents exist",
+        "DocumentList renders one button per document when data is present",
+        "rg \"from '(fs|path)'\" src/renderer returns no matches"
+      ],
+      "manual_verification_steps": [
+        "npm run dev shows the empty-state copy in the left sidebar before any import",
+        "after importing or scanning sample documents, the sidebar renders one card per document"
+      ],
+      "automated_evidence": [
+        "npm test (2026-05-08): src/renderer/components/DocumentList.test.tsx 2/2 passed (empty-state and populated-state)",
+        "rg \"from '(fs|path)'\" src/renderer (2026-05-08): no matches",
+        "Repair commit landed on this branch: d164b79 test(document-list): cover sidebar rendering states"
+      ],
+      "manual_evidence": [
+        "npm run dev (2026-05-08): showed the empty-state copy in the left sidebar before any import",
+        "after importing `data/sample-documents/*{.md,.txt}`, the sidebar DID NOT render one card per document"
+      ],
+      "testedAt": "2026-05-08",
+      "notes": "Renderer is clean of fs/path imports; layer boundary intact."
+    },
+    {
+      "id": "question-panel",
+      "priority": 3,
+      "name": "Question Panel",
+      "description": "Bottom input bar accepts questions and submits via IPC",
+      "status": "blocked",
+      "automated_verification": [
+        "QuestionPanel renders a text input plus an Ask button (server-rendered HTML test)",
+        "submitQuestion helper trims input, blocks empty/concurrent submissions, and forwards via the provided onAsk callback",
+        "rg \"ASK_QUESTION|qa:ask\" src/preload src/renderer src/shared confirms the channel name flows through IPC_CHANNELS rather than raw string literals in the renderer"
+      ],
+      "manual_verification_steps": [
+        "npm run dev shows the input and Ask button in the right panel",
+        "pressing Enter and clicking Ask both submit the same trimmed question and update the visible answer/history",
+        "no console errors appear during a Q&A flow"
+      ],
+      "automated_evidence": [
+        "npm test (2026-05-08): src/renderer/components/QuestionPanel.test.tsx 4/4 passed (input render, submit helper, trim/empty guard, concurrent submit guard)",
+        "rg \"ASK_QUESTION|qa:ask\" src/preload src/renderer src/shared (2026-05-08): matches only in src/preload/preload.ts (uses IPC_CHANNELS.ASK_QUESTION) and src/shared/types.ts (constant definition); no raw literals in src/renderer",
+        "Repair commits landed on this branch: 23b5509 fix(question-panel): verify ask submission flow; b0258ea test(question-panel): assert rendered ask input; 75767f2 fix(question-panel): block overlapping ask submits"
+      ],
+      "manual_evidence": [
+        "npm run dev (2026-05-08): showed the input and Ask button in the right panel",
+        "pressing Enter and clicking Ask both DID NOT submit the same trimmed question and update the visible answer/history but `Question failed: Cannot read properties of undefined (reading 'qa')`",
+        "no console errors appeared during a Q&A flow"
+      ],
+      "testedAt": "2026-05-08",
+      "notes": "Channel name flows exclusively through IPC_CHANNELS; concurrent-submit guard now under test."
+    },
+    {
+      "id": "data-directory",
+      "priority": 4,
+      "name": "Data Directory",
+      "description": "PersistenceService creates and manages userData/knowledge-base-data directory",
+      "status": "blocked",
+      "automated_verification": [
+        "PersistenceService creates dataDir, documentsDir, and indexDir under the supplied root",
+        "ensureDirectories() can run twice without throwing",
+        "rg \"knowledge-base-data|mkdirSync\\(\" src confirms managed directory creation stays in PersistenceService"
+      ],
+      "manual_verification_steps": [
+        "after first npm run dev on a clean profile, knowledge-base-data/ exists under app.getPath('userData') with documents/ and index/ subfolders",
+        "a second npm run dev does not throw on the existing directories"
+      ],
+      "automated_evidence": [
+        "npm test (2026-05-08): src/services/persistence-service.test.ts 2/2 passed (creates dataDir/documentsDir/indexDir; idempotent on re-run)",
+        "rg \"knowledge-base-data|mkdirSync\\(\" src (2026-05-08): the literal 'knowledge-base-data' appears once in src/main/main.ts where it is passed to PersistenceService; mkdirSync is confined to src/services/persistence-service.ts and to test fixtures",
+        "Repair commit landed on this branch: c8c5b9d test(data-directory): cover idempotent directory setup"
+      ],
+      "manual_evidence": [
+        "after first npm run dev on a clean profile, I didn't know where's `app.getPath('userData')` and thus didn't know if knowledge-base-data/ exists under app.getPath('userData') with documents/ and index/ subfolders",
+        "I can't verify if a second npm run dev does not throw on the existing directories"
+      ],
+      "testedAt": "2026-05-08",
+      "notes": "Directory ownership stays inside PersistenceService; main.ts only supplies the root."
+    }
+  ]
+}
