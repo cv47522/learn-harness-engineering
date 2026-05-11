@@ -77,7 +77,7 @@ The document import flow demonstrates the full IPC data path:
 1. User clicks "Import" button in App.tsx
 2. ImportPanel renders file input
 3. User selects a .txt or .md file
-4. ImportPanel calls onImport(file.path)
+4. ImportPanel reads the Electron file input path and calls onImport(filePath)
 5. App.tsx calls window.knowledgeBase.documents.import(filePath)
 6. Preload bridge invokes ipcRenderer.invoke('documents:import', filePath)
 7. ipc-handlers.ts delegates to DocumentService.importDocument(filePath)
@@ -104,6 +104,19 @@ Document content viewing adds a dedicated IPC channel:
 4. ipc-handlers delegates to DocumentService.getDocumentContent(id)
 5. PersistenceService reads content/<id>.txt
 6. Content flows back to renderer for display in pre-wrap container
+```
+
+## Delete Flow
+
+Deleting a document reuses the document service path so renderer state stays thin:
+
+```
+1. User clicks "Delete" in DocumentDetail
+2. DocumentDetail calls window.knowledgeBase.documents.delete(id)
+3. Preload invokes 'documents:delete' IPC
+4. ipc-handlers delegates to DocumentService.deleteDocument(id)
+5. DocumentService removes the copied source file, stored content file, and metadata entry
+6. App.tsx refreshes the document list and clears the current selection if needed
 ```
 
 ## Data Storage

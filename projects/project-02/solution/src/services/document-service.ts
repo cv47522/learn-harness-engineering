@@ -41,7 +41,7 @@ export class DocumentService {
     // Copy file to data directory
     this.persistence.copyFileToDocuments(filePath, filename);
 
-    // Store content for indexing and viewing
+    // Store content for indexing
     this.persistence.writeText(`content/${doc.id}.txt`, content);
 
     // Update metadata
@@ -74,29 +74,17 @@ export class DocumentService {
     return docs[index];
   }
 
-  /** Delete a document by ID. Removes content and metadata. */
+  /** Delete a document by ID. */
   deleteDocument(id: string): boolean {
     const docs = this.listDocuments();
     const doc = docs.find(d => d.id === id);
     if (!doc) return false;
 
-    // Remove file from documents directory
     this.persistence.deleteFromDocuments(doc.filename);
+    this.persistence.deleteFile(`content/${id}.txt`);
 
-    // Remove stored content
-    const contentPath = path.join(this.persistence.getDataDir(), 'content', `${id}.txt`);
-    if (fs.existsSync(contentPath)) {
-      fs.unlinkSync(contentPath);
-    }
-
-    // Update metadata
     const updated = docs.filter(d => d.id !== id);
     this.persistence.writeJson(DOCUMENTS_META, updated);
     return true;
-  }
-
-  /** Check whether the persistence layer has stored data. */
-  hasPersistedData(): boolean {
-    return this.persistence.exists(DOCUMENTS_META);
   }
 }

@@ -1,10 +1,21 @@
-import React from 'react';
+import type { ChangeEvent } from 'react';
 
 interface Props {
   onImport: (filePath: string) => void;
 }
 
 export function ImportPanel({ onImport }: Props) {
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] as (File & { path?: string }) | undefined;
+    const filePath = file?.path;
+
+    if (filePath) {
+      onImport(filePath);
+    }
+
+    event.target.value = '';
+  };
+
   return (
     <div style={{
       padding: '20px',
@@ -23,10 +34,7 @@ export function ImportPanel({ onImport }: Props) {
       <input
         type="file"
         accept=".txt,.md"
-        onChange={e => {
-          const file = e.target.files?.[0];
-          if (file) onImport(file.path);
-        }}
+        onChange={handleFileChange}
         style={{ marginTop: '10px' }}
       />
     </div>

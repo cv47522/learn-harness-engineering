@@ -37,26 +37,26 @@
     {
       "id": "document-import",
       "name": "Document Import",
-      "description": "Users can import .txt and .md files via ImportPanel with file picker, document appears in list",
+      "description": "Users can import .txt and .md files via ImportPanel with file picker",
       "status": "pass",
-      "evidence": "ImportPanel triggers window.knowledgeBase.documents.import(filePath), App.tsx refreshes document list on success, Import button toggles import view",
-      "testedAt": "2026-03-30T11:00:00Z"
+      "evidence": "Verified with `npx vitest run --root . src/services/document-service.test.ts` (import test passed: metadata created, source file copied into the data directory, and content stored) and `npm run check` (renderer/main/preload typing passed with the ImportPanel file-picker flow wired through IPC).",
+      "testedAt": "2026-05-11T08:11:14Z"
     },
     {
       "id": "document-detail",
       "name": "Document Detail with Content",
-      "description": "DocumentDetail shows full document content via getContent IPC, metadata, and delete button",
+      "description": "DocumentDetail shows full document content, metadata, and delete button",
       "status": "pass",
-      "evidence": "DocumentDetail loads content via window.knowledgeBase.documents.getContent(id), displays in pre-wrap container, includes delete button, IPC_CHANNELS.GET_DOCUMENT_CONTENT registered",
-      "testedAt": "2026-03-30T11:15:00Z"
+      "evidence": "Verified with `npx vitest run --root . src/services/document-service.test.ts` (content retrieval and delete cleanup passed: stored content became readable via document ID and was removed on delete together with the copied source file) and `npm run check` (new `documents:get-content` IPC bridge and renderer usage compiled cleanly).",
+      "testedAt": "2026-05-11T08:11:14Z"
     },
     {
       "id": "basic-persistence",
       "name": "Basic Persistence",
-      "description": "Imported documents persist across app restarts via filesystem storage in userData directory",
-      "status": "pass",
-      "evidence": "App.tsx calls refreshDocuments() on mount via useEffect, DocumentService reads documents-meta.json on startup, PersistenceService writes to app.getPath('userData')/knowledge-base-data",
-      "testedAt": "2026-03-30T11:30:00Z"
+      "description": "Imported documents persist across app restarts via filesystem storage",
+      "status": "not-started",
+      "evidence": null,
+      "testedAt": null
     }
   ]
 }
