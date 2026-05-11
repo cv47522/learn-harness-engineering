@@ -72,10 +72,10 @@ window.knowledgeBase = {
 
 Component map:
 
-- `App.tsx` -- Root layout with three-column grid (document list, detail, Q&A), import button wiring, and mount-time `refreshWorkspace()`.
+- `App.tsx` -- Root layout with three-column grid (document list, import/detail, Q&A), selection state, and mount-time `refreshWorkspace()`.
 - `DocumentList` -- Sidebar listing of imported documents with empty state.
-- `DocumentDetail` -- Renders metadata, full text content, chunk toggle, and an "Index document" button.
-- `ImportPanel` -- Alternative inline file picker for .txt and .md documents (the main import flow uses a hidden `<input type="file">` in `App.tsx`).
+- `DocumentDetail` -- Renders metadata, loads full text content over `documents:content`, shows the chunk toggle, exposes "Index document", and exposes a renderer-side delete button.
+- `ImportPanel` -- Primary inline file picker for `.txt` and `.md` imports. It extracts the selected file path in the renderer and forwards it to the main process through `window.knowledgeBase.documents.import(...)`.
 - `QuestionPanel` -- Text input + Ask button with citation list.
 - `StatusBar` -- Shows index status and document count.
 
@@ -106,10 +106,10 @@ Services in this project:
 The document import flow demonstrates the full IPC data path:
 
 ```
-1. User clicks "Import document" in App.tsx
-2. App.tsx triggers the hidden <input type="file"> via importInputRef.click()
-3. User selects a .txt, .md, .markdown, or .text file
-4. handleImportChange reads file.path and calls window.knowledgeBase.documents.import(file.path)
+1. User chooses a file in `ImportPanel`
+2. `ImportPanel` reads `file.path` from the selected Electron-backed file object
+3. `ImportPanel` calls its renderer callback with the source path
+4. `App.tsx` calls `window.knowledgeBase.documents.import(file.path)`
 5. Preload bridge invokes ipcRenderer.invoke(IPC_CHANNELS.IMPORT_DOCUMENT, filePath)
    (channel name: 'documents:import')
 6. ipc-handlers.ts delegates to DocumentService.importDocument(filePath)
@@ -131,12 +131,13 @@ Document content viewing uses a dedicated IPC channel so list views stay small:
 
 ```
 1. User selects a document in DocumentList
-2. App.tsx (selectDocumentById) calls window.knowledgeBase.documents.content(id)
-3. Preload invokes ipcRenderer.invoke(IPC_CHANNELS.GET_DOCUMENT_CONTENT, id)
+2. `App.tsx` stores the selected `Document` metadata in renderer state
+3. `DocumentDetail` reacts to `document.id` changes and calls `window.knowledgeBase.documents.content(id)`
+4. Preload invokes ipcRenderer.invoke(IPC_CHANNELS.GET_DOCUMENT_CONTENT, id)
    (channel name: 'documents:content')
-4. ipc-handlers delegates to DocumentService.getDocumentContent(id)
-5. PersistenceService reads content/<id>.txt and returns the text
-6. Content flows back to the renderer and is rendered in DocumentDetail's pre-wrap viewer
+5. `ipc-handlers` delegates to `DocumentService.getDocumentContent(id)`
+6. `PersistenceService` reads `content/<id>.txt` and returns the text
+7. Content flows back to the renderer and is rendered in `DocumentDetail`'s pre-wrap viewer
 ```
 
 ## Delete Flow
@@ -144,22 +145,19 @@ Document content viewing uses a dedicated IPC channel so list views stay small:
 Deleting a document reuses the document service path so renderer state stays thin:
 
 ```
-1. Renderer calls window.knowledgeBase.documents.delete(id)
-2. Preload invokes ipcRenderer.invoke(IPC_CHANNELS.DELETE_DOCUMENT, id)
+1. User clicks Delete in `DocumentDetail`
+2. `DocumentDetail` calls `window.knowledgeBase.documents.delete(id)`
+3. Preload invokes ipcRenderer.invoke(IPC_CHANNELS.DELETE_DOCUMENT, id)
    (channel name: 'documents:delete')
-3. ipc-handlers delegates to DocumentService.deleteDocument(id)
-4. DocumentService removes:
+4. `ipc-handlers` delegates to `DocumentService.deleteDocument(id)`
+5. `DocumentService` removes:
    - the copied source file under documents/<storedFilename>
    - the extracted content file content/<id>.txt
    - the chunk file chunks/<id>.json (if present)
    - the document's entry in index-meta.json (if present)
    - the document's row in documents-meta.json
-5. App.tsx refreshes the workspace and clears the current selection if needed
+6. `App.tsx` refreshes the workspace and clears the current selection if needed
 ```
-
-Note: `DocumentDetail` does not currently expose a delete button in the UI. The
-backend path is implemented and tested; a renderer-side trigger is a separate
-piece of work and should land alongside its own test.
 
 ## Data Layout
 

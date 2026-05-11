@@ -1,31 +1,51 @@
 interface Props {
-  onImport: (filePath: string) => void;
+  onImport: (filePath: string) => Promise<void> | void;
+}
+
+type ImportableFile = File & { path?: string };
+
+export function getSelectedImportPath(file?: ImportableFile | null): string | null {
+  return typeof file?.path === 'string' && file.path.length > 0 ? file.path : null;
+}
+
+export async function handleImportSelection(
+  file: ImportableFile | null | undefined,
+  onImport: Props['onImport']
+): Promise<boolean> {
+  const selectedPath = getSelectedImportPath(file);
+  if (!selectedPath) {
+    return false;
+  }
+
+  await onImport(selectedPath);
+  return true;
 }
 
 export function ImportPanel({ onImport }: Props) {
   return (
-    <div style={{
-      padding: '20px',
-      background: '#16213e',
-      borderRadius: '6px',
-      border: '1px dashed #0f3460',
-      textAlign: 'center',
-      color: '#888',
-    }}>
-      <div style={{ fontSize: '14px', marginBottom: '8px' }}>Import Documents</div>
-      <div style={{ fontSize: '12px' }}>
-        Use the import button or drag files here.
-        <br />
-        Supported: .txt, .md files
+    <div
+      style={{
+        padding: '20px',
+        background: '#11192c',
+        borderRadius: '8px',
+        border: '1px dashed #334155',
+        color: '#cbd5e1',
+      }}
+    >
+      <div style={{ fontSize: '14px', marginBottom: '8px', color: '#f8fafc', fontWeight: 600 }}>
+        Import document
+      </div>
+      <div style={{ fontSize: '12px', lineHeight: 1.6 }}>
+        Choose a local Markdown or text file to copy into the knowledge base data directory.
       </div>
       <input
         type="file"
         accept=".txt,.md"
-        onChange={e => {
-          const file = e.target.files?.[0];
-          if (file) onImport(file.name);
+        onChange={event => {
+          void handleImportSelection(event.target.files?.[0] as ImportableFile | undefined, onImport);
+          event.target.value = '';
         }}
-        style={{ marginTop: '10px' }}
+        style={{ marginTop: '14px', width: '100%' }}
       />
     </div>
   );

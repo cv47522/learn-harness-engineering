@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DocumentList } from './DocumentList';
 
@@ -8,10 +9,8 @@ describe('DocumentList', () => {
       <DocumentList documents={[]} onSelect={() => {}} selectedId={null} />
     );
 
-    expect(html).toContain('No documents imported yet.');
-    expect(html).toContain(
-      'Import a file or refresh the workspace to load documents.'
-    );
+    assert.match(html, /No documents imported yet\./);
+    assert.match(html, /Import a file or refresh the workspace to load documents\./);
   });
 
   it('renders one button per document when data is present', () => {
@@ -40,8 +39,8 @@ describe('DocumentList', () => {
       />
     );
 
-    expect(html.match(/<button/g)?.length).toBe(2);
-    expect(html).toContain('Guide');
-    expect(html).toContain('Notes');
+    assert.equal(html.match(/<button/g)?.length, 2);
+    assert.match(html, /Guide/);
+    assert.match(html, /Notes/);
   });
 });

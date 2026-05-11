@@ -1,7 +1,8 @@
+import assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, it } from 'vitest';
 import { PersistenceService } from './persistence-service';
 
 describe('PersistenceService', () => {
@@ -20,15 +21,15 @@ describe('PersistenceService', () => {
   it('creates the data, documents, and index directories', () => {
     const service = new PersistenceService(dataDir);
 
-    expect(fs.existsSync(service.getDataDir())).toBe(true);
-    expect(fs.existsSync(service.getDocumentsDir())).toBe(true);
-    expect(fs.existsSync(service.getIndexDir())).toBe(true);
+    assert.equal(fs.existsSync(service.getDataDir()), true);
+    assert.equal(fs.existsSync(service.getDocumentsDir()), true);
+    assert.equal(fs.existsSync(service.getIndexDir()), true);
   });
 
   it('allows ensureDirectories to run again without throwing', () => {
     const service = new PersistenceService(dataDir);
 
-    expect(() => service.ensureDirectories()).not.toThrow();
-    expect(() => service.ensureDirectories()).not.toThrow();
+    assert.doesNotThrow(() => service.ensureDirectories());
+    assert.doesNotThrow(() => service.ensureDirectories());
   });
 });

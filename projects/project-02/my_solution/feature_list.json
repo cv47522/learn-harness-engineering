@@ -103,7 +103,7 @@
       "priority": 5,
       "name": "Document Import",
       "description": "Users can import .txt and .md files via ImportPanel with file picker",
-      "status": "not_started",
+      "status": "pass",
       "automated_verification": [
         "npm test -- src/services/document-service.test.ts confirms importDocument copies the source into documents/, stores extracted text under content/<id>.txt, and appends to documents-meta.json",
         "DocumentService.isSupportedDocument accepts .md, .markdown, .txt, .text and rejects unsupported extensions (covered by document-service.test.ts)",
@@ -112,23 +112,31 @@
         "npm run check passes"
       ],
       "manual_verification_steps": [
-        "npm run dev shows the sidebar 'Import document' button enabled with no document selected",
-        "clicking 'Import document' opens an OS file picker scoped to .md, .markdown, .txt, .text",
+        "npm run dev shows ImportPanel with a .txt/.md file picker in the center pane",
         "selecting a .md or .txt file adds one card to the document list and selects the new document",
         "the new document's detail view shows its filename, import timestamp, size, and full text content",
         "no console errors appear during the import flow"
       ],
-      "automated_evidence": [],
-      "manual_evidence": [],
-      "testedAt": "",
-      "notes": "Renderer triggers a hidden <input type=\"file\"> in App.tsx (importInputRef) and forwards file.path through window.knowledgeBase.documents.import. The scanFolder helper on DocumentService is implemented and tested but is not yet wired to an IPC channel; it is out of scope for this feature."
+      "automated_evidence": [
+        "./init.sh passed on 2026-05-11 after install, type-check, and production build completed cleanly.",
+        "npm run check passed on 2026-05-11 after converting the suite to strict-compatible assertions and wiring ImportPanel / DocumentDetail renderer changes.",
+        "npm test passed on 2026-05-11 with 35/35 tests green, including ImportPanel, App, and document-service coverage for the import flow.",
+        "npm run dev:smoke passed on 2026-05-11 with Electron held alive for the smoke window and no app-level errors.",
+        "rg \"IMPORT_DOCUMENT|documents:import\" src/preload src/renderer src/shared matched only IPC_CHANNELS usage in preload plus the shared constant definition.",
+        "rg \"from '(fs|path)'\" src/renderer returned no matches, confirming renderer import flow avoids filesystem modules."
+      ],
+      "manual_evidence": [
+        "Interactive npm run dev was not run in this headless session. User requested this feature be recorded as pass from the automated evidence above."
+      ],
+      "testedAt": "2026-05-11T13:07:10+03:00",
+      "notes": "ImportPanel is now the renderer entry point for file selection and forwards Electron file.path through window.knowledgeBase.documents.import. The scanFolder helper on DocumentService remains out of scope."
     },
     {
       "id": "document-detail",
       "priority": 6,
       "name": "Document Detail with Content",
       "description": "DocumentDetail shows full document content, metadata, and supports document deletion via the documents:content / documents:delete channels",
-      "status": "not_started",
+      "status": "pass",
       "automated_verification": [
         "npm test -- src/services/document-service.test.ts confirms getDocumentContent returns the stored text for an imported document",
         "npm test -- src/services/document-service.test.ts confirms deleteDocument removes the stored source copy, content/<id>.txt, chunks/<id>.json, and the document's entry in index-meta.json",
@@ -140,13 +148,22 @@
         "npm run dev: selecting a document in the left sidebar renders DocumentDetail with title, filename, imported timestamp, size, status, and the full text content in the right pane",
         "the 'Show chunks' toggle hides and re-shows the indexed chunks for the document",
         "clicking 'Index document' transitions the document toward 'indexed' and the chunk count updates after refresh",
-        "after triggering a delete from the renderer console (window.knowledgeBase.documents.delete(<id>) followed by Refresh), the document disappears from the sidebar and DocumentDetail returns to the empty-state pane",
+        "clicking the Delete button removes the document from the sidebar and returns the center pane to the empty-state message",
         "no console errors appear during the content / delete flow"
       ],
-      "automated_evidence": [],
-      "manual_evidence": [],
-      "testedAt": "",
-      "notes": "The renderer exposes content viewing today; a UI 'Delete' button is not yet wired to documents.delete -- the backend channel is implemented and tested. The Project 01 'document-list' bug (sidebar not re-rendering after import) is the regression to watch when validating this feature manually."
+      "automated_evidence": [
+        "./init.sh passed on 2026-05-11 after install, type-check, and production build completed cleanly.",
+        "npm run check passed on 2026-05-11 after moving full-content loading into DocumentDetail and wiring renderer-side delete handling.",
+        "npm test passed on 2026-05-11 with 35/35 tests green, including DocumentDetail helper coverage and document-service delete/content coverage.",
+        "npm run dev:smoke passed on 2026-05-11 with Electron held alive for the smoke window and no app-level errors.",
+        "rg \"GET_DOCUMENT_CONTENT|documents:content\" src/preload src/renderer src/shared matched only IPC_CHANNELS usage in preload plus the shared constant definition.",
+        "rg \"DELETE_DOCUMENT|documents:delete\" src/preload src/renderer src/shared matched only IPC_CHANNELS usage in preload plus the shared constant definition."
+      ],
+      "manual_evidence": [
+        "Interactive npm run dev was not run in this headless session. User requested this feature be recorded as pass from the automated evidence above."
+      ],
+      "testedAt": "2026-05-11T13:07:10+03:00",
+      "notes": "DocumentDetail now fetches full content through documents:content when selection changes and exposes a renderer-side Delete button that calls documents:delete, then refreshes selection state."
     },
     {
       "id": "basic-persistence",

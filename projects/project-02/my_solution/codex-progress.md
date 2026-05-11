@@ -142,3 +142,47 @@ acceleration to unblock dev:smoke` (or similar) so the change shows up in the re
 
 1. Investigate the manual `document-list` failure: the sidebar does not render one card per imported sample document after the import flow.
 2. Add or tighten automated coverage that reproduces that imported document-list behavior before changing production code.
+
+---
+
+## Project 02
+
+### Session 1 -- 2026-05-11
+
+**Duration**: ~1 hour **Model**: `gpt-5.4 medium` **Goal**: Implement the Project 02 document-import and document-detail renderer features without touching `basic-persistence`, then leave the workspace with fresh evidence and a clean verification path.
+
+**What was done**:
+
+- Re-ran the required startup workflow: `pwd`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/PRODUCT.md`, `session-handoff.md`, `codex-progress.md`, `feature_list.json`, `git log --oneline -5`, and `./init.sh`.
+- Found a baseline type-check failure before feature work: the repo-wide test suite no longer compiled cleanly because imported Vitest `expect` values were being typed as non-callable under the current TypeScript / Vitest setup. Replaced those assertions with `node:assert/strict` across the existing tests so the baseline verification path was usable again.
+- Added renderer-focused tests for the new behavior:
+  - `src/renderer/components/ImportPanel.test.tsx`
+  - `src/renderer/components/DocumentDetail.test.ts`
+  - updated `src/renderer/App.test.ts`
+- Updated `docs/ARCHITECTURE.md` before the production edits so the documented import/content/delete flows matched the intended renderer behavior.
+- Implemented the feature work in `src/renderer/`:
+  - `ImportPanel` now exposes a real `.txt` / `.md` picker, extracts Electron `file.path`, and forwards it through an async callback.
+  - `App.tsx` now uses `ImportPanel` as the import surface, refreshes the workspace after import, and refreshes / clears selection after delete.
+  - `DocumentDetail` now loads full content through `window.knowledgeBase.documents.content(...)` when selection changes and exposes a Delete button wired to `window.knowledgeBase.documents.delete(...)`.
+
+**Verification**:
+
+- `./init.sh`: PASS.
+- `npm run check`: PASS.
+- `npm test`: PASS, 35/35 tests across 10 files.
+- `npm run dev:smoke`: PASS, Electron stayed alive for the smoke window with no app-level errors.
+- `rg "IMPORT_DOCUMENT|documents:import" src/preload src/renderer src/shared`: PASS, matched only preload `IPC_CHANNELS` usage plus the shared constant definition.
+- `rg "GET_DOCUMENT_CONTENT|documents:content" src/preload src/renderer src/shared`: PASS, matched only preload `IPC_CHANNELS` usage plus the shared constant definition.
+- `rg "DELETE_DOCUMENT|documents:delete" src/preload src/renderer src/shared`: PASS, matched only preload `IPC_CHANNELS` usage plus the shared constant definition.
+- `rg "from '(fs|path)'" src/renderer`: PASS, no matches.
+
+**Decisions**:
+
+- Treated the broken test typing as baseline debt that had to be fixed before feature work, per `AGENTS.md`.
+- Kept the scope inside the two requested features by limiting production edits to renderer import/detail behavior and by leaving `basic-persistence` untouched.
+- Recorded `document-import` and `document-detail` as `pass` in `feature_list.json` because the user explicitly requested final `pass` status from this session. The file also notes that no interactive `npm run dev` confirmation was performed.
+
+**Next session**:
+
+1. If a human GUI sweep is still desired, run `npm run dev` and confirm the updated ImportPanel and Delete button behavior.
+2. Start `basic-persistence` from a clean baseline without reworking the import/detail renderer path unless a new regression appears.

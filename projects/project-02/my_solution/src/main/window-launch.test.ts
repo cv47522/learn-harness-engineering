@@ -1,5 +1,6 @@
+import assert from 'node:assert/strict';
 import * as path from 'path';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, it, vi } from 'vitest';
 import {
   buildMainWindowOptions,
   collectStartupErrors,
@@ -9,7 +10,7 @@ describe('main window launch helpers', () => {
   it('builds a 1200x800 BrowserWindow with secure preload settings', () => {
     const options = buildMainWindowOptions('/tmp/preload.js');
 
-    expect(options).toMatchObject({
+    assert.deepEqual(options, {
       width: 1200,
       height: 800,
       minWidth: 800,
@@ -38,10 +39,8 @@ describe('main window launch helpers', () => {
       },
     });
 
-    expect(scanFolder).toHaveBeenCalledWith(
-      path.join(process.cwd(), 'data', 'sample-documents')
-    );
-    expect(startupErrors).toEqual([
+    assert.deepEqual(scanFolder.mock.calls, [[path.join(process.cwd(), 'data', 'sample-documents')]]);
+    assert.deepEqual(startupErrors, [
       'Folder not found: /missing',
       'Indexing failed: index exploded',
     ]);
@@ -58,7 +57,7 @@ describe('main window launch helpers', () => {
       startIndexing: async () => undefined,
     });
 
-    expect(startupErrors).toEqual([]);
+    assert.deepEqual(startupErrors, []);
   });
 
   it('captures a thrown scanFolder error', async () => {
@@ -70,7 +69,7 @@ describe('main window launch helpers', () => {
       startIndexing: async () => undefined,
     });
 
-    expect(startupErrors).toEqual(['Scan failed: scan exploded']);
+    assert.deepEqual(startupErrors, ['Scan failed: scan exploded']);
   });
 
   it('awaits indexing after the scan step', async () => {
@@ -93,8 +92,8 @@ describe('main window launch helpers', () => {
       },
     });
 
-    expect(startupErrors).toEqual([]);
-    expect(calls).toEqual([
+    assert.deepEqual(startupErrors, []);
+    assert.deepEqual(calls, [
       'scan:/tmp/sample-documents',
       'index:start',
       'index:end',

@@ -3,20 +3,54 @@ import type { Chunk, Document } from '../../shared/types';
 
 interface Props {
   document: Document;
-  content: string | null;
   onIndexed?: () => Promise<void> | void;
+  onDeleted?: (documentId: string) => Promise<void> | void;
 }
 
-export function DocumentDetail({ document, content, onIndexed }: Props) {
+export async function loadDocumentContent(
+  documentId: string,
+  loader: (documentId: string) => Promise<string | null>
+): Promise<string | null> {
+  return loader(documentId);
+}
+
+export async function deleteDocumentById(
+  documentId: string,
+  remove: (documentId: string) => Promise<boolean>,
+  onDeleted?: (documentId: string) => Promise<void> | void
+): Promise<boolean> {
+  const deleted = await remove(documentId);
+  if (deleted) {
+    await onDeleted?.(documentId);
+  }
+  return deleted;
+}
+
+export function DocumentDetail({ document, onIndexed, onDeleted }: Props) {
   const [chunks, setChunks] = useState<Chunk[]>([]);
+  const [content, setContent] = useState<string | null>(null);
   const [showChunks, setShowChunks] = useState(false);
   const [indexFeedback, setIndexFeedback] = useState<string | null>(null);
+  const [deleteFeedback, setDeleteFeedback] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     let active = true;
     setChunks([]);
+    setContent(null);
     setShowChunks(false);
     setIndexFeedback(null);
+    setDeleteFeedback(null);
+
+    void loadDocumentContent(document.id, window.knowledgeBase.documents.content)
+      .then(documentContent => {
+        if (active) {
+          setContent(documentContent);
+        }
+      })
+      .catch((err: unknown) => {
+        console.error('Failed to load document content:', err);
+      });
 
     void window.knowledgeBase.indexing
       .chunks(document.id)
@@ -25,14 +59,14 @@ export function DocumentDetail({ document, content, onIndexed }: Props) {
           setChunks(documentChunks);
         }
       })
-      .catch(err => {
+      .catch((err: unknown) => {
         console.error('Failed to load document chunks:', err);
       });
 
     return () => {
       active = false;
     };
-  }, [document.id, document.status, document.chunks, content]);
+  }, [document.id, document.status, document.chunks]);
 
   return (
     <div
@@ -67,6 +101,40 @@ export function DocumentDetail({ document, content, onIndexed }: Props) {
           </div>
 
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <button
+              onClick={async () => {
+                setIsDeleting(true);
+                setDeleteFeedback(null);
+                try {
+                  const deleted = await deleteDocumentById(
+                    document.id,
+                    window.knowledgeBase.documents.delete,
+                    onDeleted
+                  );
+                  setDeleteFeedback(deleted ? 'Document deleted' : 'Document could not be deleted');
+                } catch (err) {
+                  const error = err instanceof Error ? err.message : String(err);
+                  setDeleteFeedback(`Delete failed: ${error}`);
+                  console.error('Failed to delete document:', err);
+                } finally {
+                  setIsDeleting(false);
+                }
+              }}
+              disabled={isDeleting}
+              style={{
+                padding: '7px 12px',
+                background: '#7f1d1d',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '6px',
+                cursor: isDeleting ? 'not-allowed' : 'pointer',
+                fontSize: '12px',
+                fontWeight: 600,
+                opacity: isDeleting ? 0.7 : 1,
+              }}
+            >
+              {isDeleting ? 'Deleting...' : 'Delete'}
+            </button>
             <button
               onClick={() => setShowChunks(value => !value)}
               style={{
@@ -108,9 +176,9 @@ export function DocumentDetail({ document, content, onIndexed }: Props) {
           </div>
         </div>
 
-        {indexFeedback && (
+        {(indexFeedback || deleteFeedback) && (
           <div style={{ marginTop: '12px', fontSize: '12px', color: '#cbd5e1' }}>
-            {indexFeedback}
+            {indexFeedback ?? deleteFeedback}
           </div>
         )}
       </section>

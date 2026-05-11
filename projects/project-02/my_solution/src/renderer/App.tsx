@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DocumentDetail } from './components/DocumentDetail';
 import { DocumentList } from './components/DocumentList';
+import { ImportPanel } from './components/ImportPanel';
 import { QuestionPanel } from './components/QuestionPanel';
 import { StatusBar } from './components/StatusBar';
 import type { AppStatus, Document, QAHistory, QAResponse } from '../shared/types';
@@ -8,7 +9,6 @@ import type { AppStatus, Document, QAHistory, QAResponse } from '../shared/types
 interface KnowledgeBaseApi {
   documents: {
     list: () => Promise<Document[]>;
-    content: (id: string) => Promise<string | null>;
   };
   qa: {
     history: () => Promise<QAHistory[]>;
@@ -26,12 +26,10 @@ export async function loadWorkspaceSnapshot(api: KnowledgeBaseApi, selectedId: s
   ]);
 
   const selectedDoc = selectedId ? documents.find(doc => doc.id === selectedId) ?? null : null;
-  const selectedContent = selectedDoc ? await api.documents.content(selectedDoc.id) : null;
 
   return {
     documents,
     selectedDoc,
-    selectedContent,
     qaHistory,
     appStatus,
   };
@@ -40,7 +38,6 @@ export async function loadWorkspaceSnapshot(api: KnowledgeBaseApi, selectedId: s
 export function App() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [selectedDoc, setSelectedDoc] = useState<Document | null>(null);
-  const [selectedContent, setSelectedContent] = useState<string | null>(null);
   const [qaHistory, setQaHistory] = useState<QAHistory[]>([]);
   const [lastResponse, setLastResponse] = useState<QAResponse | null>(null);
   const [isAsking, setIsAsking] = useState(false);
@@ -51,7 +48,6 @@ export function App() {
     lastActivity: '',
     errors: [],
   });
-  const importInputRef = useRef<HTMLInputElement>(null);
   const refreshRequestId = useRef(0);
 
   const refreshWorkspace = useCallback(
@@ -64,7 +60,6 @@ export function App() {
         }
         setDocuments(snapshot.documents);
         setSelectedDoc(snapshot.selectedDoc);
-        setSelectedContent(snapshot.selectedContent);
         setQaHistory(snapshot.qaHistory);
         setAppStatus(snapshot.appStatus);
       } catch (err) {
@@ -83,10 +78,7 @@ export function App() {
       if (!resolvedDocument) {
         return;
       }
-
-      const content = await window.knowledgeBase.documents.content(resolvedDocument.id);
       setSelectedDoc(resolvedDocument);
-      setSelectedContent(content);
     } catch (err) {
       console.error('Failed to load selected document:', err);
     }
@@ -103,21 +95,10 @@ export function App() {
     void selectDocumentById(documentId);
   }, [selectDocumentById]);
 
-  const handleImportClick = useCallback(() => {
-    importInputRef.current?.click();
-  }, []);
-
-  const handleImportChange = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] as (File & { path?: string }) | undefined;
-    event.target.value = '';
-
-    if (!file?.path) {
-      return;
-    }
-
+  const handleImportDocument = useCallback(async (filePath: string) => {
     try {
       setMessage(null);
-      const imported = await window.knowledgeBase.documents.import(file.path);
+      const imported = await window.knowledgeBase.documents.import(filePath);
       await refreshWorkspace(imported.id);
       setMessage(`Imported ${imported.filename}`);
     } catch (err) {
@@ -185,13 +166,6 @@ export function App() {
               gap: '12px',
             }}
           >
-            <input
-              ref={importInputRef}
-              type="file"
-              accept=".md,.markdown,.txt,.text"
-              onChange={handleImportChange}
-              style={{ display: 'none' }}
-            />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
               <div>
                 <div style={{ fontSize: '14px', fontWeight: 600, color: '#f8fafc' }}>Documents</div>
@@ -213,23 +187,6 @@ export function App() {
                 Refresh
               </button>
             </div>
-
-            <button
-              onClick={handleImportClick}
-              style={{
-                padding: '7px 12px',
-                background: '#4f46e5',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontSize: '12px',
-                fontWeight: 600,
-                textAlign: 'left',
-              }}
-            >
-              Import document
-            </button>
           </div>
 
           <div style={{ minHeight: 0, flex: 1 }}>
@@ -247,18 +204,28 @@ export function App() {
             padding: '16px',
             borderRight: '1px solid #23304a',
             background: '#0e1628',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
           }}
         >
+          <ImportPanel onImport={handleImportDocument} />
           {selectedDoc ? (
             <DocumentDetail
               document={selectedDoc}
-              content={selectedContent}
               onIndexed={() => void refreshWorkspace(selectedDoc.id)}
+              onDeleted={async deletedId => {
+                const nextSelectedId = selectedDocId === deletedId ? null : selectedDocId;
+                await refreshWorkspace(nextSelectedId);
+                if (selectedDocId === deletedId) {
+                  setMessage(`Deleted ${selectedDoc.title}`);
+                }
+              }}
             />
           ) : (
             <div
               style={{
-                height: '100%',
+                flex: 1,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -270,7 +237,8 @@ export function App() {
                 textAlign: 'center',
               }}
             >
-              Select a document from the left pane to read its content.
+              Choose an imported document from the left pane to inspect its metadata, full content,
+              indexing progress, and chunk data.
             </div>
           )}
         </main>

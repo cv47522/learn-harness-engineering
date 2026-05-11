@@ -1,30 +1,29 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, it } from 'vitest';
 import type { AppStatus, Document, QAHistory } from '../shared/types';
 import { loadWorkspaceSnapshot } from './App';
 
 describe('loadWorkspaceSnapshot', () => {
-  it('preserves selection by id and hydrates the selected document content', async () => {
+  it('preserves selection by id when the document still exists', async () => {
     const selected: Document = makeDocument('doc-1', 'Updated Guide');
     const docs = [selected, makeDocument('doc-2', 'Second Doc')];
     const qaHistory: QAHistory[] = [{ question: 'What is here?', response: makeResponse() }];
-    const api = makeKnowledgeBaseApi(docs, 'selected content', qaHistory);
+    const api = makeKnowledgeBaseApi(docs, qaHistory);
 
     const snapshot = await loadWorkspaceSnapshot(api, 'doc-1');
 
-    expect(snapshot.documents).toEqual(docs);
-    expect(snapshot.selectedDoc).toEqual(selected);
-    expect(snapshot.selectedContent).toBe('selected content');
-    expect(snapshot.qaHistory).toEqual(qaHistory);
-    expect(snapshot.appStatus).toEqual(apiStatus);
+    assert.deepEqual(snapshot.documents, docs);
+    assert.deepEqual(snapshot.selectedDoc, selected);
+    assert.deepEqual(snapshot.qaHistory, qaHistory);
+    assert.deepEqual(snapshot.appStatus, apiStatus);
   });
 
   it('clears selection state when the selected document disappears', async () => {
-    const api = makeKnowledgeBaseApi([makeDocument('doc-2', 'Second Doc')], null, []);
+    const api = makeKnowledgeBaseApi([makeDocument('doc-2', 'Second Doc')], []);
 
     const snapshot = await loadWorkspaceSnapshot(api, 'doc-1');
 
-    expect(snapshot.selectedDoc).toBeNull();
-    expect(snapshot.selectedContent).toBeNull();
+    assert.equal(snapshot.selectedDoc, null);
   });
 });
 
@@ -35,11 +34,10 @@ const apiStatus: AppStatus = {
   errors: [],
 };
 
-function makeKnowledgeBaseApi(docs: Document[], content: string | null, qaHistory: QAHistory[]) {
+function makeKnowledgeBaseApi(docs: Document[], qaHistory: QAHistory[]) {
   return {
     documents: {
       list: async () => docs,
-      content: async () => content,
     },
     app: {
       status: async () => apiStatus,

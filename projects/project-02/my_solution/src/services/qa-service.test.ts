@@ -1,7 +1,8 @@
+import assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, it } from 'vitest';
 import { Document } from '../shared/types';
 import { IndexingService } from './indexing-service';
 import { PersistenceService } from './persistence-service';
@@ -34,16 +35,13 @@ describe('QaService', () => {
 
     const response = await service.ask('How does keyword retrieval rank citations?');
 
-    expect(response.answer).toContain('Keyword retrieval ranks chunks');
-    expect(response.citations).toEqual([
-      expect.objectContaining({
-        documentId: 'doc-1',
-        documentTitle: 'retrieval-plan',
-        chunkIndex: 0,
-        excerpt: expect.stringContaining('Keyword retrieval ranks chunks'),
-      }),
-    ]);
-    expect(response.confidence).toBeGreaterThan(0.7);
+    assert.match(response.answer, /Keyword retrieval ranks chunks/);
+    assert.equal(response.citations.length, 1);
+    assert.equal(response.citations[0].documentId, 'doc-1');
+    assert.equal(response.citations[0].documentTitle, 'retrieval-plan');
+    assert.equal(response.citations[0].chunkIndex, 0);
+    assert.match(response.citations[0].excerpt, /Keyword retrieval ranks chunks/);
+    assert.equal(response.confidence > 0.7, true);
   });
 
   it('returns a no-match answer instead of inventing unsupported claims', async () => {
@@ -51,9 +49,9 @@ describe('QaService', () => {
 
     const response = await service.ask('What is the pricing model?');
 
-    expect(response.answer).toContain('No relevant passage was found');
-    expect(response.citations).toEqual([]);
-    expect(response.confidence).toBe(0);
+    assert.match(response.answer, /No relevant passage was found/);
+    assert.deepEqual(response.citations, []);
+    assert.equal(response.confidence, 0);
   });
 
   async function indexDocument(id: string, title: string, content: string): Promise<void> {

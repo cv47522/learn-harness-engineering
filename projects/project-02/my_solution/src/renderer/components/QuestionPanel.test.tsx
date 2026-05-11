@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QuestionPanel } from './QuestionPanel';
 import { submitQuestion } from './QuestionPanel';
@@ -16,9 +17,9 @@ describe('QuestionPanel', () => {
       />
     );
 
-    expect(html).toContain('<input');
-    expect(html).toContain('Ask about the selected documents...');
-    expect(html).toContain('>Ask<');
+    assert.match(html, /<input/);
+    assert.match(html, /Ask about the selected documents\.\.\./);
+    assert.match(html, />Ask</);
   });
 
   it('submits trimmed questions through the provided ask callback', async () => {
@@ -30,20 +31,19 @@ describe('QuestionPanel', () => {
       onAsk,
     });
 
-    expect(submitted).toBe(true);
-    expect(onAsk).toHaveBeenCalledWith('What changed?');
+    assert.equal(submitted, true);
+    assert.deepEqual(onAsk.mock.calls, [['What changed?']]);
   });
 
   it('does not submit empty questions or concurrent requests', async () => {
     const onAsk = vi.fn(async () => {});
 
-    expect(
-      await submitQuestion({ question: '   ', isAsking: false, onAsk })
-    ).toBe(false);
-    expect(
-      await submitQuestion({ question: 'What changed?', isAsking: true, onAsk })
-    ).toBe(false);
-    expect(onAsk).not.toHaveBeenCalled();
+    assert.equal(await submitQuestion({ question: '   ', isAsking: false, onAsk }), false);
+    assert.equal(
+      await submitQuestion({ question: 'What changed?', isAsking: true, onAsk }),
+      false
+    );
+    assert.equal(onAsk.mock.calls.length, 0);
   });
 
   it('rejects overlapping submissions before the parent rerenders', async () => {
@@ -61,7 +61,7 @@ describe('QuestionPanel', () => {
       inFlight,
     });
 
-    expect(inFlight.current).toBe(true);
+    assert.equal(inFlight.current, true);
 
     const secondSubmit = await submitQuestion({
       question: 'What changed again?',
@@ -70,12 +70,12 @@ describe('QuestionPanel', () => {
       inFlight,
     });
 
-    expect(secondSubmit).toBe(false);
-    expect(onAsk).toHaveBeenCalledTimes(1);
+    assert.equal(secondSubmit, false);
+    assert.equal(onAsk.mock.calls.length, 1);
 
     resolveFirstAsk();
 
-    await expect(firstSubmit).resolves.toBe(true);
-    expect(inFlight.current).toBe(false);
+    assert.equal(await firstSubmit, true);
+    assert.equal(inFlight.current, false);
   });
 });
