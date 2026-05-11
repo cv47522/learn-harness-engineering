@@ -8,7 +8,7 @@ Features that have cleared every automated gate (`npm run check`, `npm test`, `n
 
 When the agent moves a feature into `awaiting_manual_verification` in `feature_list.json`, it appends a checkbox here. The human runs `npm run dev` once, walks every queued feature in a single sitting, and then either:
 
-- promotes the feature to `passing` in `feature_list.json` with `manual_evidence` filled, then checks the box here, OR
+- promotes the feature to `pass` in `feature_list.json` with `manual_evidence` filled, then checks the box here, OR
 - moves it to `blocked` with the failure recorded, and leaves the box unchecked.
 
 Empty when nothing is queued.
@@ -43,7 +43,7 @@ Empty when nothing is queued.
 **Next session**:
 
 1. Run `./init.sh`. Capture which step fails first and which feature it implicates.
-2. Pick the highest-priority `not_started` feature in `feature_list.json` and drive it to `passing` with evidence.
+2. Pick the highest-priority `not_started` feature in `feature_list.json` and drive it to `pass` with evidence.
 3. Stop after one feature lands. Do not batch.
 
 ---
@@ -72,7 +72,7 @@ Empty when nothing is queued.
 **Decisions**:
 
 - Did NOT re-copy `my_starter/` and re-run `task-prompt.md`. The repair plan had already produced its experimental result; wiping `my_solution/` would erase the data the experiment was meant to collect. The failure mode worth fixing was bookkeeping, not the run itself.
-- Did NOT promote any feature to `passing`. Per the project rule `agents_do_not_run_npm_run_dev: true`, the human must run `npm run dev` and walk each feature's `manual_verification_steps` before any feature can move past `awaiting_manual_verification`.
+- Did NOT promote any feature to `pass`. Per the project rule `agents_do_not_run_npm_run_dev: true`, the human must run `npm run dev` and walk each feature's `manual_verification_steps` before any feature can move past `awaiting_manual_verification`.
 - Recorded the `dev:smoke` failure as environmental rather than letting it block the handoff. The smoke gate aborted on `viz_main_impl.cc(181) Exiting GPU process due to errors during
 initialization`, which is a Chromium GPU-init error in WSL2 without a display server -- the same class of noise that `AGENTS.md` lists under "What 'no console errors' means" but which `scripts/dev-smoke.js` does not currently filter. The AGENTS.md fallback path ("If the agent's runtime denies process spawn or there is no display server at all, this command will fail -- skip it and rely on the manual handoff below") applies.
 
@@ -83,9 +83,9 @@ initialization`, which is a Chromium GPU-init error in WSL2 without a display se
 
 **Next session**:
 
-1. Human: run `npm run dev` once and walk every queued feature in one sitting (the four `manual_verification_steps` blocks in `feature_list.json`). Promote each to `passing` with `manual_evidence` filled, or demote to `blocked` with the failure recorded.
+1. Human: run `npm run dev` once and walk every queued feature in one sitting (the four `manual_verification_steps` blocks in `feature_list.json`). Promote each to `pass` with `manual_evidence` filled, or demote to `blocked` with the failure recorded.
 2. After the manual sweep, decide whether to extend `scripts/dev-smoke.js`'s stderr filter to cover `viz_main_impl.cc` so the gate is usable in WSL2.
-3. Move on to Project 02 only after all four P01 features are `passing`. Carry the harness forward by copying `my_solution/` into `project-02/my_starter/` rather than building P02's harness from scratch.
+3. Move on to Project 02 only after all four P01 features are `pass`. Carry the harness forward by copying `my_solution/` into `project-02/my_starter/` rather than building P02's harness from scratch.
 
 ### Session 3 -- 2026-05-08
 
@@ -102,7 +102,7 @@ initialization` under WSL2 without a display server.
 
 - Picked the source-side fix (disable hardware acceleration on WSL) over the harness-side fix (extending `scripts/dev-smoke.js`'s stderr filter to swallow the `viz_main_impl.cc` line). Reasons: (a) the smoke filter is for noise from healthy boots, not for hiding boots that actually failed to init the GPU process; (b) the same WSL guard helps any human who runs `npm run dev` interactively on this host; (c) the change is local to `src/main/main.ts`, gated on a WSL-only env-var check, and no-ops on macOS / Windows / native Linux.
 - Did NOT re-run `task-prompt.md`. The bookkeeping was current after Session 2 and the WSL fix is a single targeted edit, not a full rebuild. Re-running the initial-build prompt against the current state would have erased real progress.
-- Did NOT promote any feature to `passing`. The manual `npm run
+- Did NOT promote any feature to `pass`. The manual `npm run
 dev` sweep (item 1 from Session 2's "Next session") is still the human's call.
 
 **Issues**: None new. The `claude-progress.md` vs `codex-progress.md` naming question carried over from Session 2 is unchanged.
@@ -112,19 +112,19 @@ dev` sweep (item 1 from Session 2's "Next session") is still the human's call.
 1. Commit the WSL fix as a small `fix(main): disable WSL GPU
 acceleration to unblock dev:smoke` (or similar) so the change shows up in the repair-commit list alongside the other fixes.
 2. Human runs the manual `npm run dev` sweep and promotes the four features (or demotes any that misbehave).
-3. After all four features reach `passing`, copy `my_solution/` forward to `project-02/my_starter/`.
+3. After all four features reach `pass`, copy `my_solution/` forward to `project-02/my_starter/`.
 
 ---
 
 ### Session 4 -- 2026-05-08
 
-**Duration**: ~3 minutes **Model**: `gpt-5.4 medium` **Goal**: Follow the harness workflow on the highest-priority non-passing feature and make the minimum `src/` change needed to clear its automated verification.
+**Duration**: ~3 minutes **Model**: `gpt-5.4 medium` **Goal**: Follow the harness workflow on the highest-priority non-pass feature and make the minimum `src/` change needed to clear its automated verification.
 
 **What was done**:
 
 - Re-ran the required startup workflow for this workspace: `pwd`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `codex-progress.md`, `feature_list.json`, `git log --oneline -5`, and `./init.sh`.
 - Confirmed `./init.sh` passed unchanged, so there was no pre-existing baseline breakage to repair first.
-- Picked `document-list` because it is the highest-priority feature that is neither `awaiting_manual_verification` nor `passing`.
+- Picked `document-list` because it is the highest-priority feature that is neither `awaiting_manual_verification` nor `pass`.
 - Re-ran the feature's automated checks: `npm test -- src/renderer/components/DocumentList.test.tsx` passed with 2/2 tests, `npm run check` passed, and `rg "from '(fs|path)'" src/renderer` returned no matches.
 - Ran the repo-wide handoff checks as well: `npm test` passed with 30/30 tests, and `npm run dev:smoke` passed after being rerun outside the sandbox. The first in-sandbox smoke attempt failed with `sandbox_host_linux.cc(41) ... Operation not permitted`, which was an execution-environment issue rather than an app-level error.
 - Made no `src/` edits. The selected feature already satisfies its automated verification in the current tree.

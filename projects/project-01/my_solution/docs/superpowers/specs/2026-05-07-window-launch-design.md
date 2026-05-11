@@ -146,7 +146,7 @@ Test coverage should check:
 
 ## Verification Plan
 
-Required evidence for marking `window-launch` as passing:
+Required evidence for marking `window-launch` as pass:
 
 - `./init.sh` passes
 - `npm run check` passes

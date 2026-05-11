@@ -233,6 +233,6 @@ After repair commits landed but `feature_list.json` and `codex-progress.md` were
 | `rg "ASK_QUESTION\|qa:ask" src/preload src/renderer src/shared` | Pass                       | Matches only in `preload.ts` (consumes constant) and `types.ts` (defines it)                                                                 |
 | `rg "knowledge-base-data\|mkdirSync\(" src`                     | Pass                       | `knowledge-base-data` in `main.ts` only; `mkdirSync` in `persistence-service.ts` and test fixtures only                                      |
 
-All four features moved to `awaiting_manual_verification`. Per `agents_do_not_run_npm_run_dev: true`, only a human can promote to `passing` after walking each feature's `manual_verification_steps`.
+All four features moved to `awaiting_manual_verification`. Per `agents_do_not_run_npm_run_dev: true`, only a human can promote to `pass` after walking each feature's `manual_verification_steps`.
 
 > **Staleness pattern:** if you see code and commits ahead of `feature_list.json` and the progress log, run an evidence pass before considering a full re-run.

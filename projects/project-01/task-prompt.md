@@ -21,7 +21,7 @@ Scenarios 2 onward are prompts for work that comes **after** the A/B comparison 
 | Second-or-later run in `my_solution/`, one specific feature still broken                          | 2                                  |
 | Code and commits already landed but `feature_list.json` / `codex-progress.md` say `not_started`   | 3                                  |
 | A written plan exists under `my_solution/docs/superpowers/plans/`                                 | 4                                  |
-| Promoting a feature from `awaiting_manual_verification` to `passing`                              | None -- human only (`npm run dev`) |
+| Promoting a feature from `awaiting_manual_verification` to `pass`                                 | None -- human only (`npm run dev`) |
 
 ---
 
@@ -47,12 +47,12 @@ The "Read AGENTS.md first" line is harmless when there is no `AGENTS.md` (the ag
 
 **When to use**: the A/B experiment is over, the harness is in place, and one specific feature in `feature_list.json` is failing or one specific bug needs fixing. This is "normal harness-driven work", not part of the experiment. It must NOT replace Scenario 1 in the A/B comparison.
 
-**Pre-condition**: the relevant feature is `not_started`, `in_progress`, or `blocked` in `feature_list.json`. If the feature is already `awaiting_manual_verification` or `passing`, use Scenario 3 (evidence pass) or Scenario 4 (planned multi-feature work) instead.
+**Pre-condition**: the relevant feature is `not_started`, `in_progress`, or `blocked` in `feature_list.json`. If the feature is already `awaiting_manual_verification` or `pass`, use Scenario 3 (evidence pass) or Scenario 4 (planned multi-feature work) instead.
 
 ```
 (Read AGENTS.md, codex-progress.md, and feature_list.json first.)
 
-Pick the highest-priority feature in feature_list.json that is not yet `awaiting_manual_verification` or `passing`. Make the minimum change in src/ needed to make every command in that feature's `automated_verification` array succeed.
+Pick the highest-priority feature in feature_list.json that is not yet `awaiting_manual_verification` or `pass`. Make the minimum change in src/ needed to make every command in that feature's `automated_verification` array succeed.
 
 Honor AGENTS.md's "Working Rules" and "End of Session" blocks for everything else (single active feature, evidence-on-pass, commit before stopping, do not run `npm run dev`).
 ```
@@ -116,7 +116,7 @@ Scenarios 1-4 each repeat at least some rule that AGENTS.md already states (most
 ### Cons (reasons to slim them)
 
 - **Drift risk.** Every rule that lives in two places must be edited in two places. If AGENTS.md tightens a gate or adds a noise filter, the scenario prompts can silently fall behind and disagree.
-- **Signal-to-noise.** When 50% of a prompt is a restatement of AGENTS.md, the *novel* instruction (the part that makes this scenario distinct) gets harder to find -- both for the agent and for a human reading the prompt to check it.
+- **Signal-to-noise.** When 50% of a prompt is a restatement of AGENTS.md, the _novel_ instruction (the part that makes this scenario distinct) gets harder to find -- both for the agent and for a human reading the prompt to check it.
 - **Implies AGENTS.md is untrustworthy.** A long restatement reads as "AGENTS.md cannot be relied on", which undercuts the rules-first premise of the harness and trains future agents to expect contradiction.
 - **Conflicts are hard to resolve.** If a restated line drifts out of sync with AGENTS.md, the agent has to pick which to follow. That decision is invisible to the user reviewing the result.
 - **Bloats the prompt.** Long prompts compete for context with the actual repo state the agent needs to read first.

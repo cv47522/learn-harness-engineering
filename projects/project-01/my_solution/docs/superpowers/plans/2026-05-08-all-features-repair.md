@@ -8,7 +8,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Repair `window-launch`, `document-list`, `question-panel`, and `data-directory` in sequence and record passing evidence in the harness artifacts.
+**Goal:** Repair `window-launch`, `document-list`, `question-panel`, and `data-directory` in sequence and record pass evidence in the harness artifacts.
 
 **Architecture:** Keep the existing four-layer Electron structure intact. Make the runtime pieces testable by extracting small pure helpers in `src/main/` and `src/renderer/`, then verify user-visible behavior through Vitest plus the `npm run dev:smoke` boot harness for the agent and a single human-run `npm run dev` walkthrough at session end.
 
@@ -621,7 +621,7 @@ git commit -m "test(data-directory): cover idempotent directory setup" -m "- Add
 
 - [ ] **Step 1: Update `feature_list.json` after each feature clears its automated gate**
 
-The agent only ever sets `awaiting_manual_verification` -- never `passing`. A human runs `npm run dev` against the populated `manual_verification_steps` and either promotes the feature to `passing` (with `manual_evidence` filled) or moves it to `blocked`.
+The agent only ever sets `awaiting_manual_verification` -- never `pass`. A human runs `npm run dev` against the populated `manual_verification_steps` and either promotes the feature to `pass` (with `manual_evidence` filled) or moves it to `blocked`.
 
 ```json
 {
@@ -660,7 +660,7 @@ The agent only ever sets `awaiting_manual_verification` -- never `passing`. A hu
 
 **Awaiting manual verification**:
 
-- window-launch, document-list, question-panel, data-directory are queued under `## Awaiting Manual Verification`. A human runs `npm run dev` once and walks each feature's `manual_verification_steps` to promote them to `passing` or demote to `blocked`.
+- window-launch, document-list, question-panel, data-directory are queued under `## Awaiting Manual Verification`. A human runs `npm run dev` once and walks each feature's `manual_verification_steps` to promote them to `pass` or demote to `blocked`.
 
 **Next session**:
 
@@ -688,5 +688,5 @@ Do NOT run `npm run dev`. Interactive verification of the four feature flows is 
 
 ```bash
 git add feature_list.json codex-progress.md
-git commit -m "docs(project-01): record verified repair evidence" -m "- Updated the feature tracker so each harness feature is marked passing with dated verification evidence." -m "- Logged the completed repair sequence and final command results in codex-progress.md for the next session." -m "- Left the repository in a restartable state with init, test, and manual launch verification recorded."
+git commit -m "docs(project-01): record verified repair evidence" -m "- Updated the feature tracker so each harness feature is marked pass with dated verification evidence." -m "- Logged the completed repair sequence and final command results in codex-progress.md for the next session." -m "- Left the repository in a restartable state with init, test, and manual launch verification recorded."
 ```

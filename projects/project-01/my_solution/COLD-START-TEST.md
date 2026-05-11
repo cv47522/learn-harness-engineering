@@ -118,12 +118,12 @@ Then walk the `manual_verification_steps` for the relevant feature in `feature_l
 
 Current feature state from `feature_list.json`:
 
-- `window-launch`: `passing`
+- `window-launch`: `pass`
 - `document-list`: `blocked`
 - `question-panel`: `blocked`
 - `data-directory`: `blocked`
 
-So 1 of 4 Project 01 features is fully passing.
+So 1 of 4 Project 01 features is fully pass.
 
 Current recorded blockers:
 
@@ -133,4 +133,4 @@ Current recorded blockers:
 
 Latest next step from `codex-progress.md`:
 
-- Investigate the manual `document-list` failure first, because it is the highest-priority feature that is not yet passing.
+- Investigate the manual `document-list` failure first, because it is the highest-priority feature that is not yet pass.

@@ -226,7 +226,7 @@ explicit implementation strategy before code.
 
 1. Recommended: keep the repo’s one-feature-at-a-time rule, but define a single project-level repair sequence.
    We verify the baseline once, then repair window-launch, document-list, question-panel, and data-directory in priority
-   order, updating feature_list.json and codex-progress.md after each feature reaches passing. This matches AGENTS.md and
+   order, updating feature_list.json and codex-progress.md after each feature reaches pass. This matches AGENTS.md and
    keeps failures isolated.
 2. Batch all code changes first, then verify at the end.
    Faster on paper, but it breaks the repo workflow and makes regressions harder to attribute.
@@ -239,9 +239,9 @@ Design:
 
 - Scope: repair all four existing features in my_solution/, not rewrite architecture or add new product behavior.
 - Order: window-launch first only if runtime inspection shows it is currently broken; otherwise proceed by feature
-  priority while still taking each feature to full passing status before the next.
+  priority while still taking each feature to full pass status before the next.
 - Method: for each feature, write or adjust a failing test first where the behavior is unit-testable, implement the
-  minimum fix, run targeted verification, then run the required repo-wide checks before marking it passing.
+  minimum fix, run targeted verification, then run the required repo-wide checks before marking it pass.
 - Artifacts: keep feature_list.json as the source of truth per feature, and append evidence plus next-step notes in codex-
   progress.md after each completed repair.
 - Constraint: if npm run dev or manual launch shows a blocker outside the active feature, that blocker becomes the
@@ -375,7 +375,7 @@ contextBridge.exposeInMainWorld
 verified the renderer actually receives the bridge.
 
 What my harness changes would have caught: under the new contract, the agent can only set  
- awaiting_manual_verification, never passing. A human running npm run dev and walking the
+ awaiting_manual_verification, never pass. A human running npm run dev and walking the
 manual_verification_steps for question-panel ("pressing Enter or clicking Ask both submit ... and update the  
  visible answer/history") would hit the qa error immediately, demote it to blocked, and the next session would
 start with a real failure to fix.

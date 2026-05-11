@@ -2,7 +2,7 @@
 
 ## Goal
 
-Repair the existing Electron knowledge-base app so all four tracked features in `feature_list.json` reach passing status under the harness workflow:
+Repair the existing Electron knowledge-base app so all four tracked features in `feature_list.json` reach pass status under the harness workflow:
 
 - `window-launch`
 - `document-list`
@@ -51,7 +51,7 @@ For each feature:
 2. Add or adjust a focused failing test when the behavior is unit-testable.
 3. Implement the smallest production change needed.
 4. Re-run targeted tests until green.
-5. Run required repo verification before marking the feature `passing`.
+5. Run required repo verification before marking the feature `pass`.
 6. Update durable artifacts before moving to the next feature.
 
 This approach matches `AGENTS.md`, keeps regressions attributable, and avoids mixing unrelated fixes.
@@ -128,7 +128,7 @@ Some runtime checks, especially `npm run dev`, require manual observation instea
 
 ## Verification Plan
 
-Before marking any individual feature `passing`, collect evidence from:
+Before marking any individual feature `pass`, collect evidence from:
 
 - `npm run check`
 - `npm test`
@@ -138,7 +138,7 @@ At feature boundaries, also keep `./init.sh` green so the repository remains res
 
 Each feature entry in `feature_list.json` should be updated with:
 
-- `status: "passing"`
+- `status: "pass"`
 - command evidence
 - test timestamp
 - concise notes if needed
@@ -172,7 +172,7 @@ This keeps the sequence disciplined while still allowing pragmatic unblocking wh
 This repair effort is complete only when:
 
 - all four features are implemented or repaired to expected behavior
-- `feature_list.json` marks each feature `passing` with evidence
+- `feature_list.json` marks each feature `pass` with evidence
 - `codex-progress.md` reflects the verified final state
 - `./init.sh`, `npm run check`, and `npm test` pass
 - `npm run dev` launches the app and each feature flow shows no console errors during verification

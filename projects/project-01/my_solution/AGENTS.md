@@ -60,14 +60,14 @@ Only fail the gate on errors emitted from `src/` (preload bridge failures, IPC h
 
 `npm run dev` launches an interactive Electron window. Agents running headless, under a sandboxed shell (Codex sub-agents, WSL without `$DISPLAY`, CI), or otherwise unable to observe a window MUST NOT attempt it. Instead:
 
-1. Confirm every command in `automated_verification` is passing and recorded under `automated_evidence`.
+1. Confirm every command in `automated_verification` is pass and recorded under `automated_evidence`.
 2. Move the feature to `status: "awaiting_manual_verification"`.
 3. Fill `manual_verification_steps` and leave `manual_evidence` empty for the human.
-4. Stop. A human runs `npm run dev`, walks the steps, and either promotes the feature to `passing` with `manual_evidence` filled, or demotes it to `blocked` with the failure recorded.
+4. Stop. A human runs `npm run dev`, walks the steps, and either promotes the feature to `pass` with `manual_evidence` filled, or demotes it to `blocked` with the failure recorded.
 
 ## Definition of Done
 
-A feature reaches `passing` only when ALL of the following are true:
+A feature reaches `pass` only when ALL of the following are true:
 
 - The target behavior is implemented in code.
 - `npm run check`, `npm test`, and `npm run dev:smoke` all pass.
