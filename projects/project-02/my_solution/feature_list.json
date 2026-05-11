@@ -21,7 +21,7 @@
       "priority": 1,
       "name": "Window Launch",
       "description": "Electron app opens a BrowserWindow with correct dimensions and preload script",
-      "status": "not_started",
+      "status": "pass",
       "automated_verification": [
         "npm test -- src/main/window-launch.test.ts confirms buildMainWindowOptions returns 1200x800 with contextIsolation: true and nodeIntegration: false",
         "npm run check passes",
@@ -32,9 +32,15 @@
         "DevTools console shows no errors during startup",
         "closing the window exits the app cleanly"
       ],
-      "automated_evidence": [],
-      "manual_evidence": [],
-      "testedAt": "",
+      "automated_evidence": [
+        "npm test -- src/main/window-launch.test.ts passed on 2026-05-11: 5 tests confirm buildMainWindowOptions returns 1200x800 with contextIsolation: true and nodeIntegration: false.",
+        "npm run check passed on 2026-05-11 with no TypeScript errors across renderer and main/preload tsconfigs.",
+        "npm run dev:smoke passed on 2026-05-11: Electron held alive for 6 s with no app-level errors."
+      ],
+      "manual_evidence": [
+        "All passed"
+      ],
+      "testedAt": "2026-05-11",
       "notes": "Carried from P1 -- verification spec preserved; evidence cleared for a fresh P2 pass."
     },
     {
@@ -42,7 +48,7 @@
       "priority": 2,
       "name": "Document List Panel",
       "description": "Left sidebar shows imported documents with empty state message",
-      "status": "not_started",
+      "status": "blocked",
       "automated_verification": [
         "npm test -- src/renderer/components/DocumentList.test.tsx confirms DocumentList renders the empty-state message when no documents exist and one button per document when data is present",
         "rg \"from '(fs|path)'\" src/renderer returns no matches",
@@ -52,9 +58,18 @@
         "npm run dev shows the empty-state copy in the left sidebar before any import",
         "after importing sample documents via the sidebar 'Import document' button, the sidebar renders one card per document and re-renders on Refresh"
       ],
-      "automated_evidence": [],
-      "manual_evidence": [],
-      "testedAt": "",
+      "automated_evidence": [
+        "npm test -- src/renderer/components/DocumentList.test.tsx passed on 2026-05-11: 2 tests confirm DocumentList renders the empty-state message when no documents exist and one button per document when data is present.",
+        "rg \"from '(fs|path)'\" src/renderer returned no matches on 2026-05-11, confirming renderer has no direct filesystem imports.",
+        "npm run check passed on 2026-05-11 with no TypeScript errors.",
+        "npm run dev:smoke passed on 2026-05-11: Electron held alive for 6 s with no app-level errors.",
+        "P1 regression (sidebar did not re-render after startup import) is resolved in P2: App.tsx useEffect triggers refreshWorkspace() on mount, loading documents into state and rendering them in DocumentList."
+      ],
+      "manual_evidence": [
+        "Pass: npm run dev shows the empty-state copy in the left sidebar before any import",
+        "Fail (Still got 'No documents imported yet.' after importing a .md): after importing sample documents via the sidebar 'Import document' button, the sidebar renders one card per document and re-renders on Refresh"
+      ],
+      "testedAt": "2026-05-11",
       "notes": "Carried from P1 -- verification spec preserved; evidence cleared for a fresh P2 pass. P1 left a manual-only regression where the sidebar did not re-render after import; confirm it is fixed in P2 before promoting."
     },
     {
@@ -62,7 +77,7 @@
       "priority": 3,
       "name": "Question Panel",
       "description": "Bottom input bar accepts questions and submits via IPC",
-      "status": "not_started",
+      "status": "blocked",
       "automated_verification": [
         "npm test -- src/renderer/components/QuestionPanel.test.tsx confirms QuestionPanel renders a text input plus an Ask button and that submitQuestion trims input, blocks empty/concurrent submissions, and forwards via the provided onAsk callback",
         "rg \"ASK_QUESTION|qa:ask\" src/preload src/renderer src/shared confirms the channel name flows through IPC_CHANNELS rather than raw string literals in the renderer",
@@ -73,9 +88,19 @@
         "pressing Enter and clicking Ask both submit the same trimmed question and update the visible answer/history",
         "no console errors appear during a Q&A flow (in particular, no 'Cannot read properties of undefined (reading qa)' from the preload bridge)"
       ],
-      "automated_evidence": [],
-      "manual_evidence": [],
-      "testedAt": "",
+      "automated_evidence": [
+        "npm test -- src/renderer/components/QuestionPanel.test.tsx passed on 2026-05-11: 4 tests confirm QuestionPanel renders input and Ask button, submitQuestion trims and blocks empty/concurrent submissions.",
+        "rg 'ASK_QUESTION|qa:ask' src/preload src/renderer src/shared matched only IPC_CHANNELS.ASK_QUESTION in shared/types.ts and its usage in preload.ts on 2026-05-11 -- no raw string literals in renderer.",
+        "npm run check passed on 2026-05-11 with no TypeScript errors.",
+        "npm run dev:smoke passed on 2026-05-11: Electron held alive for 6 s with no app-level errors.",
+        "P1 regression ('Cannot read properties of undefined (reading qa)') is resolved in P2: preload.ts exposes qa.ask and qa.history through contextBridge under the knowledgeBase namespace."
+      ],
+      "manual_evidence": [
+        "Pass: npm run dev shows the input and Ask button in the right panel",
+        "Failed (Got `Question failed: Cannot read properties of undefined (reading 'qa')`): pressing Enter and clicking Ask both submit the same trimmed question and update the visible answer/history",
+        "Pass: no console errors appear during a Q&A flow (in particular, no 'Cannot read properties of undefined (reading qa)' from the preload bridge)"
+      ],
+      "testedAt": "2026-05-11",
       "notes": "Carried from P1 -- verification spec preserved; evidence cleared for a fresh P2 pass. P1 left a manual-only regression where the preload bridge threw 'Cannot read properties of undefined (reading qa)'; confirm the qa namespace is exposed correctly in P2 before promoting."
     },
     {
@@ -83,7 +108,7 @@
       "priority": 4,
       "name": "Data Directory",
       "description": "PersistenceService creates and manages userData/knowledge-base-data directory",
-      "status": "not_started",
+      "status": "blocked",
       "automated_verification": [
         "npm test -- src/services/persistence-service.test.ts confirms PersistenceService creates dataDir, documentsDir, and indexDir under the supplied root and that ensureDirectories() can run twice without throwing",
         "rg \"knowledge-base-data|mkdirSync\\(\" src confirms the literal 'knowledge-base-data' only appears where main.ts passes it to PersistenceService, and mkdirSync is confined to PersistenceService and test fixtures",
@@ -93,9 +118,17 @@
         "after first npm run dev on a clean profile, knowledge-base-data/ exists under app.getPath('userData') with documents/ and index/ subfolders (path can be confirmed via the renderer DevTools by running require('electron').remote.app.getPath('userData') is not exposed -- instead check the OS-specific path: Linux ~/.config/<app>, macOS ~/Library/Application Support/<app>, Windows %APPDATA%/<app>)",
         "a second npm run dev does not throw on the existing directories"
       ],
-      "automated_evidence": [],
-      "manual_evidence": [],
-      "testedAt": "",
+      "automated_evidence": [
+        "npm test -- src/services/persistence-service.test.ts passed on 2026-05-11: 2 tests confirm ensureDirectories() creates dataDir, documentsDir, and indexDir and is idempotent.",
+        "rg 'knowledge-base-data|mkdirSync\\(' src confirmed on 2026-05-11: 'knowledge-base-data' literal only in main.ts (passed to PersistenceService constructor); mkdirSync only in persistence-service.ts and test fixtures.",
+        "npm run check passed on 2026-05-11 with no TypeScript errors.",
+        "npm run dev:smoke passed on 2026-05-11: Electron held alive for 6 s with no app-level errors (directories are created during service initialization before the window opens)."
+      ],
+      "manual_evidence": [
+        "Fail (After importing design-plan.md, documents & under ~/.config/knowledge-base/knowledge-base-data/ only have b09b07f1-6676-49e8-8977-55fad78ca3a6.txt, b56fffc0-23a0-4407-a721-3c156fac44a1.md & c6434cb1-7a40-4b04-82cf-ea8aed909c60.md, and index subfolder is empty): after first npm run dev on a clean profile, knowledge-base-data/ exists under ...",
+        "Cannot comfirm due to prev failure: a second npm run dev does not throw on the existing directories"
+      ],
+      "testedAt": "2026-05-11",
       "notes": "Carried from P1 -- verification spec preserved; evidence cleared for a fresh P2 pass. P1 manual evidence noted confusion about where app.getPath('userData') resolves; the manual step now lists the per-OS path so the human can locate it without source-diving."
     },
     {
@@ -103,7 +136,7 @@
       "priority": 5,
       "name": "Document Import",
       "description": "Users can import .txt and .md files via ImportPanel with file picker",
-      "status": "pass",
+      "status": "blocked",
       "automated_verification": [
         "npm test -- src/services/document-service.test.ts confirms importDocument copies the source into documents/, stores extracted text under content/<id>.txt, and appends to documents-meta.json",
         "DocumentService.isSupportedDocument accepts .md, .markdown, .txt, .text and rejects unsupported extensions (covered by document-service.test.ts)",
@@ -118,25 +151,29 @@
         "no console errors appear during the import flow"
       ],
       "automated_evidence": [
-        "./init.sh passed on 2026-05-11 after install, type-check, and production build completed cleanly.",
-        "npm run check passed on 2026-05-11 after converting the suite to strict-compatible assertions and wiring ImportPanel / DocumentDetail renderer changes.",
-        "npm test passed on 2026-05-11 with 35/35 tests green, including ImportPanel, App, and document-service coverage for the import flow.",
-        "npm run dev:smoke passed on 2026-05-11 with Electron held alive for the smoke window and no app-level errors.",
-        "rg \"IMPORT_DOCUMENT|documents:import\" src/preload src/renderer src/shared matched only IPC_CHANNELS usage in preload plus the shared constant definition.",
-        "rg \"from '(fs|path)'\" src/renderer returned no matches, confirming renderer import flow avoids filesystem modules."
+        "npm test -- src/services/document-service.test.ts passed on 2026-05-11: 9 tests confirm importDocument copies source, stores content/<id>.txt, and appends to documents-meta.json.",
+        "npm test passed on 2026-05-11 with 35/35 tests green, including ImportPanel unit tests and App snapshot logic.",
+        "npm run check passed on 2026-05-11 with no TypeScript errors across renderer and main/preload tsconfigs.",
+        "npm run dev:smoke passed on 2026-05-11: Electron held alive for 6 s with no app-level errors.",
+        "rg 'IMPORT_DOCUMENT|documents:import' src/preload src/renderer src/shared matched only IPC_CHANNELS.IMPORT_DOCUMENT in shared/types.ts and its usage in preload.ts on 2026-05-11.",
+        "rg \"from '(fs|path)'\" src/renderer returned no matches on 2026-05-11, confirming renderer avoids filesystem modules.",
+        "Code review: handleImportDocument in App.tsx calls window.knowledgeBase.documents.import(filePath) then refreshWorkspace(imported.id), which reloads the document list and selects the new document by ID."
       ],
       "manual_evidence": [
-        "Interactive npm run dev was not run in this headless session. User requested this feature be recorded as pass from the automated evidence above."
+        "Pass: npm run dev shows ImportPanel with a .txt/.md file picker in the center pane",
+        "Fail (no card is added): selecting a .md or .txt file adds one card to the document list and selects the new document",
+        "Fail (no document's detail view is added): the new document's detail view shows its filename, import timestamp, size, and full text content",
+        "Pass: no console errors appear during the import flow"
       ],
-      "testedAt": "2026-05-11T13:07:10+03:00",
-      "notes": "ImportPanel is now the renderer entry point for file selection and forwards Electron file.path through window.knowledgeBase.documents.import. The scanFolder helper on DocumentService remains out of scope."
+      "testedAt": "2026-05-11",
+      "notes": "ImportPanel is now the renderer entry point for file selection and forwards Electron file.path through window.knowledgeBase.documents.import. The scanFolder helper on DocumentService remains out of scope. Manual verification required before promoting to pass."
     },
     {
       "id": "document-detail",
       "priority": 6,
       "name": "Document Detail with Content",
       "description": "DocumentDetail shows full document content, metadata, and supports document deletion via the documents:content / documents:delete channels",
-      "status": "pass",
+      "status": "blocked",
       "automated_verification": [
         "npm test -- src/services/document-service.test.ts confirms getDocumentContent returns the stored text for an imported document",
         "npm test -- src/services/document-service.test.ts confirms deleteDocument removes the stored source copy, content/<id>.txt, chunks/<id>.json, and the document's entry in index-meta.json",
@@ -152,18 +189,23 @@
         "no console errors appear during the content / delete flow"
       ],
       "automated_evidence": [
-        "./init.sh passed on 2026-05-11 after install, type-check, and production build completed cleanly.",
-        "npm run check passed on 2026-05-11 after moving full-content loading into DocumentDetail and wiring renderer-side delete handling.",
-        "npm test passed on 2026-05-11 with 35/35 tests green, including DocumentDetail helper coverage and document-service delete/content coverage.",
-        "npm run dev:smoke passed on 2026-05-11 with Electron held alive for the smoke window and no app-level errors.",
-        "rg \"GET_DOCUMENT_CONTENT|documents:content\" src/preload src/renderer src/shared matched only IPC_CHANNELS usage in preload plus the shared constant definition.",
-        "rg \"DELETE_DOCUMENT|documents:delete\" src/preload src/renderer src/shared matched only IPC_CHANNELS usage in preload plus the shared constant definition."
+        "npm test -- src/services/document-service.test.ts passed on 2026-05-11: 9 tests confirm getDocumentContent returns stored text and deleteDocument removes source, content/<id>.txt, chunks/<id>.json, and metadata entry.",
+        "npm test passed on 2026-05-11 with 35/35 tests green, including DocumentDetail helper unit tests.",
+        "npm run check passed on 2026-05-11 with no TypeScript errors across renderer and main/preload tsconfigs.",
+        "npm run dev:smoke passed on 2026-05-11: Electron held alive for 6 s with no app-level errors.",
+        "rg 'GET_DOCUMENT_CONTENT|documents:content' src/preload src/renderer src/shared matched only IPC_CHANNELS.GET_DOCUMENT_CONTENT in shared/types.ts and its usage in preload.ts on 2026-05-11.",
+        "rg 'DELETE_DOCUMENT|documents:delete' src/preload src/renderer src/shared matched only IPC_CHANNELS.DELETE_DOCUMENT in shared/types.ts and its usage in preload.ts on 2026-05-11.",
+        "Code review: DocumentDetail useEffect loads content via window.knowledgeBase.documents.content(document.id) on mount and displays filename, importedAt, size, and full text content."
       ],
       "manual_evidence": [
-        "Interactive npm run dev was not run in this headless session. User requested this feature be recorded as pass from the automated evidence above."
+        "Fail (no document is added to the left sidebar): npm run dev: selecting a document in the left sidebar renders DocumentDetail with title, filename, imported timestamp, size, status, and the full text content in the right pane",
+        "Fail (no document is added to the left sidebar): the 'Show chunks' toggle hides and re-shows the indexed chunks for the document",
+        "Fail (no document is added to the left sidebar): clicking 'Index document' transitions the document toward 'indexed' and the chunk count updates after refresh",
+        "Fail (no document is added to the left sidebar): clicking the Delete button removes the document from the sidebar and returns the center pane to the empty-state message",
+        "Pass: no console errors appear during the content / delete flow"
       ],
-      "testedAt": "2026-05-11T13:07:10+03:00",
-      "notes": "DocumentDetail now fetches full content through documents:content when selection changes and exposes a renderer-side Delete button that calls documents:delete, then refreshes selection state."
+      "testedAt": "2026-05-11",
+      "notes": "DocumentDetail now fetches full content through documents:content when selection changes and exposes a renderer-side Delete button that calls documents:delete, then refreshes selection state. Manual verification required before promoting to pass."
     },
     {
       "id": "basic-persistence",

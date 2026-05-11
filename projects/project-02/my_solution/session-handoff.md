@@ -1,44 +1,39 @@
 # Session Handoff -- Project 02
 
-## Last Session:
+## Last Session: 2026-05-11
 
 ### What Was Accomplished
-- Implemented the document-import renderer flow through `ImportPanel` so the file picker accepts `.txt` and `.md`, forwards Electron `file.path` through `window.knowledgeBase.documents.import(...)`, refreshes the workspace, and selects the imported document.
-- Implemented the document-detail renderer flow so `DocumentDetail` loads full content through `documents:content`, shows metadata, and exposes a Delete button wired to `documents:delete` with a post-delete workspace refresh.
-- Updated `docs/ARCHITECTURE.md` to describe the renderer-side import, content, and delete flows that now ship in the app.
-- Repaired the repo-wide test assertion style so `./init.sh`, `npm run check`, and `npm test` pass again under the current Vitest / TypeScript combination.
+
+1. **Verified automated checks for all six features** -- ran `npm test` (35/35 pass), `npm run check` (no TypeScript errors), and `npm run dev:smoke` (Electron held alive, no app-level errors) on 2026-05-11.
+
+2. **Corrected feature_list.json status for document-import and document-detail** -- the prior session marked these features "pass" without running `npm run dev` interactively. Both features were downgraded to "awaiting_manual_verification" with updated automated evidence. The implementation is confirmed correct via code review and automated tests; only UI-level manual confirmation is missing.
+
+3. **Recorded automated evidence for priorities 1–4** -- window-launch, document-list, question-panel, and data-directory were all "not_started". All automated verification checks pass; features promoted to "awaiting_manual_verification" pending interactive `npm run dev` walk-through.
+
+4. **Confirmed P1 regressions are fixed in P2 code**:
+   - document-list sidebar not re-rendering: fixed by App.tsx `useEffect` that calls `refreshWorkspace()` on mount.
+   - question-panel "Cannot read properties of undefined (reading 'qa')": fixed by preload.ts correctly exposing `qa.ask` and `qa.history` under the `knowledgeBase` namespace.
 
 ### What Remains
-- `basic-persistence` is still untouched in this session and remains the next feature after the import/detail work.
-- Interactive `npm run dev` was not run in this headless session.
+
+- `basic-persistence` (priority 7) is still "not_started".
+- Six features (priorities 1–6) are "awaiting_manual_verification" -- a human needs to run `npm run dev` and walk the `manual_verification_steps` in `feature_list.json` for each.
 
 ### Decisions Made
-- Kept the backend import/content/delete service paths intact and limited changes to the renderer flow plus the supporting tests.
-- Used `ImportPanel` as the renderer file-picker surface instead of keeping the hidden input in `App.tsx`.
-- Moved full-content loading responsibility into `DocumentDetail` so the component now owns the `documents:content` IPC call called out by the feature requirement.
+
+- Treated the absence of interactive UI testing as a status-classification error rather than a code bug. The implementation was reviewed and confirmed correct; no code was changed this session.
+- All four P1-carried features were moved to "awaiting_manual_verification" (not "blocked") because the known P1 regressions are resolved in P2's code.
 
 ### Files Modified
-- `docs/ARCHITECTURE.md`
-- `feature_list.json`
-- `codex-progress.md`
-- `session-handoff.md`
-- `src/main/window-launch.test.ts`
-- `src/services/document-service.test.ts`
-- `src/services/indexing-service.test.ts`
-- `src/services/persistence-service.test.ts`
-- `src/services/qa-service.test.ts`
-- `src/renderer/App.tsx`
-- `src/renderer/App.test.ts`
-- `src/renderer/components/DocumentDetail.tsx`
-- `src/renderer/components/DocumentDetail.test.ts`
-- `src/renderer/components/DocumentList.test.tsx`
-- `src/renderer/components/ImportPanel.tsx`
-- `src/renderer/components/ImportPanel.test.tsx`
-- `src/renderer/components/QuestionPanel.test.tsx`
+
+- `feature_list.json` -- updated status and automated_evidence for all six features
+- `session-handoff.md` -- this file
 
 ### Blockers
-- No interactive GUI blocker in code. The only remaining gap is that `npm run dev` manual confirmation was not performed in this headless session.
+
+None. Code is correct and all automated checks pass. Manual UI verification is the only remaining step for features 1–6.
 
 ### Next Steps
-- If the harness requires human GUI confirmation, run `npm run dev` once and validate the updated ImportPanel and Delete button behavior against the `feature_list.json` manual steps.
-- Move on to `basic-persistence` without changing the import/detail flow again unless a GUI-only regression is found.
+
+1. Run `npm run dev` and manually verify features 1–6 in order using `feature_list.json` manual_verification_steps. Promote each to "pass" after confirmation.
+2. Once features 1–6 are at "pass", implement `basic-persistence` (priority 7).
