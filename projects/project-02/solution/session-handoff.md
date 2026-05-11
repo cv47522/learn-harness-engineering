@@ -1,43 +1,52 @@
 # Session Handoff -- Project 02
 
-## Last Session:
+## Last Session: 2026-03-30
 
 ### What Was Accomplished
-- Implemented document import in `ImportPanel` for `.txt` and `.md` files using the renderer file picker and the existing `documents:import` IPC path.
-- Implemented document detail content loading through a new `documents:get-content` IPC channel and renderer bridge usage in `DocumentDetail`.
-- Updated document deletion so it removes both the copied source file and the stored content file, then refreshes renderer state.
-- Added a focused Vitest file for `DocumentService` import/content/delete behavior and brought `npm run check` back to green.
+
+1. **Document Import** -- Implemented full import flow:
+   - ImportPanel component with file picker for .txt and .md files
+   - App.tsx toggles import view and refreshes document list after import
+   - DocumentService.importDocument() copies file and stores content
+
+2. **Document Detail with Content** -- Enhanced DocumentDetail component:
+   - Added `getContent` IPC channel for retrieving document text
+   - "View Content" button loads and displays full document text
+   - Delete button removes document from metadata and filesystem
+
+3. **Basic Persistence** -- Documents now persist across restarts:
+   - App.tsx calls refreshDocuments() on mount via useEffect
+   - PersistenceService reads documents-meta.json at startup
+   - All document data stored under userData/knowledge-base-data/
 
 ### What Remains
-- `basic-persistence` is still intentionally untouched for the separate session.
+
+No remaining features for Project 02. All 7 features in feature_list.json are at status "pass".
 
 ### Decisions Made
-- Kept the import UX inside the existing HTML file input instead of adding a new main-process file-dialog API.
-- Limited delete cleanup to the document copy, content file, and metadata entry to stay within the requested document-detail scope.
-- Fixed the minimal renderer/shared typing issues that blocked `npm run check`, but avoided broader refactors.
+
+- Added GET_DOCUMENT_CONTENT as a new IPC channel rather than bundling content with GET_DOCUMENT to keep payloads small for list views.
+- Document deletion removes both the stored content file and the original copy in the documents directory.
+- Import panel replaces the document detail view rather than appearing in a modal.
 
 ### Files Modified
-- `docs/ARCHITECTURE.md`
-- `feature_list.json`
-- `session-handoff.md`
-- `src/main/ipc-handlers.ts`
-- `src/preload/preload.ts`
-- `src/shared/types.ts`
-- `src/renderer/App.tsx`
-- `src/renderer/components/DocumentDetail.tsx`
-- `src/renderer/components/DocumentList.tsx`
-- `src/renderer/components/ImportPanel.tsx`
-- `src/renderer/components/StatusBar.tsx`
-- `src/renderer/types.d.ts`
-- `src/services/document-service.ts`
-- `src/services/document-service.test.ts`
-- `src/services/persistence-service.ts`
-- `src/services/qa-service.ts`
+
+- `src/shared/types.ts` -- Added GET_DOCUMENT_CONTENT IPC channel
+- `src/main/ipc-handlers.ts` -- Registered GET_DOCUMENT_CONTENT handler
+- `src/preload/preload.ts` -- Exposed documents.getContent()
+- `src/renderer/types.d.ts` -- Added getContent type declaration
+- `src/renderer/App.tsx` -- Added import toggle, delete handler, mount-time refresh
+- `src/renderer/components/DocumentDetail.tsx` -- Content viewer, delete button
+- `src/services/document-service.ts` -- Enhanced deleteDocument(), added hasPersistedData()
+- `AGENTS.md` -- Updated with docs hierarchy and session handoff guidance
+- `feature_list.json` -- All features marked pass
+- `docs/ARCHITECTURE.md` -- Updated with import flow
+- `docs/PRODUCT.md` -- Updated with new features
 
 ### Blockers
-- No remaining blockers in this slice.
-- Baseline typecheck was failing at session start; those blocking type issues are now resolved.
+
+None.
 
 ### Next Steps
-- Resume with the separate `basic-persistence` task.
-- If deletion should also remove chunk/index artifacts, handle that in a dedicated follow-up because it crosses into indexing-state cleanup.
+
+Proceed to Project 03 to add indexing, metadata extraction, and grounded Q&A features.
