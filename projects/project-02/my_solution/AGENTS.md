@@ -1,6 +1,6 @@
-# AGENTS.md -- Project 01: Baseline vs Minimal Harness
+# AGENTS.md -- Project 02: Agent-Readable Workspace
 
-A local Electron knowledge-base app: a window with a document list on the left, a Q&A panel on the right, and a local data directory under the user's data folder. This `my_solution/` workspace contains the same code as `my_starter/` plus a harness -- the goal is to repair the app the harness-less agent left buggy, not to rewrite it from scratch.
+A local Electron knowledge-base app: a window with a document list on the left, a document detail viewer in the middle, a Q&A panel on the right, and a local data directory under the user's data folder. This workspace carries the Project 01 baseline forward and layers on the Project 02 features (document import, full-content viewing, document deletion, on-mount refresh). The goal of this project is not to rewrite the app -- it is to repair and extend it while keeping the harness honest.
 
 ## Startup Workflow
 
@@ -8,13 +8,26 @@ Before writing any code:
 
 1. Confirm the working directory with `pwd`.
 2. Read this file completely.
-3. Read `docs/ARCHITECTURE.md` for the four-layer Electron rules.
-4. Read `codex-progress.md` for the latest verified state and next step.
-5. Read `feature_list.json` and pick the highest-priority unfinished feature.
-6. Review recent commits with `git log --oneline -5`.
-7. Run `./init.sh` to verify the project still builds and tests pass.
+3. Read `docs/ARCHITECTURE.md` for the four-layer Electron rules and the import / content / delete data flows.
+4. Read `docs/PRODUCT.md` for user-facing feature requirements and UI layout.
+5. Read `session-handoff.md` for context from the previous session, then `codex-progress.md` for the verified state of P1 carry-over features.
+6. Read `feature_list.json` and pick the highest-priority unfinished feature.
+7. Review recent commits with `git log --oneline -5`.
+8. Run `./init.sh` to verify the project still builds and tests pass.
 
 If `./init.sh` fails on a step you did not introduce, fix that first. Do not pile new feature work on top of broken baseline verification.
+
+## Docs Hierarchy
+
+The `docs/` directory is organized for agent readability:
+
+```
+docs/
+  ARCHITECTURE.md   -- Electron layers, IPC contract, import / content / delete flows, data layout
+  PRODUCT.md        -- Feature requirements, UI mockup, constraints
+```
+
+When adding or modifying a feature, update the relevant doc **before** writing code. This helps the next agent understand what changed between sessions and prevents the doc / code drift that bit Project 01.
 
 ## Tech Stack
 
@@ -23,13 +36,40 @@ If `./init.sh` fails on a step you did not introduce, fix that first. Do not pil
 - Vitest for unit tests; this project has no end-to-end harness.
 - All persistent state is plain JSON or text under `app.getPath('userData')/knowledge-base-data/`. No database.
 
+## Electron Layer Boundaries
+
+### Main Process (`src/main/`)
+- Owns BrowserWindow lifecycle and IPC registration.
+- All filesystem access happens here via services.
+
+### Preload (`src/preload/`)
+- The ONLY bridge between main and renderer.
+- Uses `contextBridge.exposeInMainWorld` to expose typed APIs.
+
+### Renderer (`src/renderer/`)
+- React + TypeScript UI layer.
+- Communicates exclusively through `window.knowledgeBase` API.
+- Never imports Node.js modules.
+
+### Services (`src/services/`)
+- Pure TypeScript business logic in the main process.
+- Constructor-injected `PersistenceService`.
+
+## Conventions
+
+- TypeScript strict mode. No `any` without a comment explaining why.
+- Named exports only.
+- IPC channels defined once in `src/shared/types.ts` as `IPC_CHANNELS`.
+- New IPC channels follow the pattern `namespace:action` (e.g., `documents:content`).
+- Renderer code never imports `fs`, `path`, `electron`, or any other Node module.
+
 ## Working Rules
 
 - Work on one feature at a time. Pull it from `feature_list.json`.
 - A feature is not "done" until verification passes and evidence is recorded -- adding code is not enough.
 - Stay inside the selected feature's scope. Avoid drive-by edits to unrelated files.
 - Do not weaken or skip verification commands to make the build pass.
-- Prefer durable repo artifacts (commits, JSON state) over chat summaries.
+- Prefer durable repo artifacts (commits, JSON state, `session-handoff.md`) over chat summaries.
 
 ## Verification -- Automated (agent must run)
 
@@ -74,6 +114,7 @@ A feature reaches `pass` only when ALL of the following are true:
 - `npm run check`, `npm test`, and `npm run dev:smoke` all pass.
 - `automated_evidence` lists the commands run and observed result.
 - `manual_evidence` lists the human's `npm run dev` observations for each item in `manual_verification_steps`.
+- `docs/ARCHITECTURE.md` and/or `docs/PRODUCT.md` are updated to reflect the change.
 - The repo is restartable: a fresh clone running `./init.sh` succeeds.
 
 If the agent finishes all automated work but cannot run the manual checks, leaving the feature at `awaiting_manual_verification` is a successful handoff, not a failure.
@@ -81,16 +122,19 @@ If the agent finishes all automated work but cannot run the manual checks, leavi
 ## Required Artifacts
 
 - `feature_list.json` -- source of truth for feature state.
-- `codex-progress.md` -- session log and current verified status.
+- `session-handoff.md` -- short, human-readable summary of the last session (what was accomplished, what remains, blockers, files modified).
+- `codex-progress.md` -- detailed session log carried over from Project 01; append a Project 02 section instead of replacing.
 - `init.sh` -- standard startup and verification path.
-- `docs/ARCHITECTURE.md` -- hard layer boundaries.
+- `docs/ARCHITECTURE.md` -- hard layer boundaries and runtime data flows.
+- `docs/PRODUCT.md` -- feature requirements and user-facing behavior.
 
 ## End of Session
 
 Before ending a session:
 
-1. Update `codex-progress.md` with what ran, what passed, what is next, and any feature waiting on manual verification.
-2. Update `feature_list.json` for any feature whose status changed, including moves into `awaiting_manual_verification`.
-3. Record any unresolved blocker so the next session does not retry it blindly.
-4. Commit with a descriptive message once the work is in a safe state.
-5. Leave the repo clean enough for the next session to run `./init.sh` immediately.
+1. Update `session-handoff.md` with what was accomplished, what remains, blockers / decisions made, and the list of files modified.
+2. Append a new section to `codex-progress.md` (Project 02 sub-heading): what ran, what passed, what is next, and any feature waiting on manual verification.
+3. Update `feature_list.json` for any feature whose status changed, including moves into `awaiting_manual_verification`.
+4. Record any unresolved blocker so the next session does not retry it blindly.
+5. Commit with a descriptive message once the work is in a safe state.
+6. Leave the repo clean enough for the next session to run `./init.sh` immediately.

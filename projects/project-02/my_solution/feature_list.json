@@ -1,7 +1,7 @@
 {
-  "project": "project-01",
-  "description": "Baseline Electron knowledge base with minimal harness",
-  "last_updated": "2026-05-08",
+  "project": "project-02",
+  "description": "Agent-readable workspace: P1 baseline plus document import, content view, delete, and on-mount refresh",
+  "last_updated": "2026-05-11",
   "rules": {
     "single_active_feature": true,
     "pass_requires_evidence": true,
@@ -21,112 +21,156 @@
       "priority": 1,
       "name": "Window Launch",
       "description": "Electron app opens a BrowserWindow with correct dimensions and preload script",
-      "status": "pass",
+      "status": "not_started",
       "automated_verification": [
         "npm test -- src/main/window-launch.test.ts confirms buildMainWindowOptions returns 1200x800 with contextIsolation: true and nodeIntegration: false",
-        "npm run check passes"
+        "npm run check passes",
+        "npm run dev:smoke passes (or is skipped with the documented WSL fallback)"
       ],
       "manual_verification_steps": [
         "npm run dev launches a window titled 'Knowledge Base' at 1200x800",
         "DevTools console shows no errors during startup",
         "closing the window exits the app cleanly"
       ],
-      "automated_evidence": [
-        "npm test (2026-05-08): src/main/window-launch.test.ts 5/5 passed (full run 30/30 across 8 files)",
-        "npm run check (2026-05-08): tsc --noEmit clean for tsconfig.node.json and tsconfig.json (0 errors)",
-        "npm run dev:smoke (2026-05-08, after WSL GPU fix in src/main/main.ts): PASS -- Electron held alive for the smoke window with no app-level errors",
-        "Repair commits landed on this branch: 7289aa8 fix(window-launch): stabilize BrowserWindow startup; 0f1fccb fix(window-launch): await service startup before first window; 218c9d3 fix(window-launch): harden startup error collection"
-      ],
-      "manual_evidence": [
-        "npm run dev (2026-05-08): launched a window titled 'Knowledge Base' at 1200x800",
-        "DevTools console showed no errors during startup",
-        "closing the window exited the app cleanly"
-      ],
-      "testedAt": "2026-05-08",
-      "notes": "All automated gates clear including dev:smoke. The earlier dev:smoke failure (viz_main_impl.cc GPU-init error on WSL2) was resolved by adding WSL detection to src/main/main.ts that calls app.disableHardwareAcceleration() and the disable-gpu/disable-software-rasterizer command-line switches. See codex-progress.md Session 3."
+      "automated_evidence": [],
+      "manual_evidence": [],
+      "testedAt": "",
+      "notes": "Carried from P1 -- verification spec preserved; evidence cleared for a fresh P2 pass."
     },
     {
       "id": "document-list",
       "priority": 2,
       "name": "Document List Panel",
       "description": "Left sidebar shows imported documents with empty state message",
-      "status": "blocked",
+      "status": "not_started",
       "automated_verification": [
-        "DocumentList renders the empty-state message when no documents exist",
-        "DocumentList renders one button per document when data is present",
-        "rg \"from '(fs|path)'\" src/renderer returns no matches"
+        "npm test -- src/renderer/components/DocumentList.test.tsx confirms DocumentList renders the empty-state message when no documents exist and one button per document when data is present",
+        "rg \"from '(fs|path)'\" src/renderer returns no matches",
+        "npm run check passes"
       ],
       "manual_verification_steps": [
         "npm run dev shows the empty-state copy in the left sidebar before any import",
-        "after importing or scanning sample documents, the sidebar renders one card per document"
+        "after importing sample documents via the sidebar 'Import document' button, the sidebar renders one card per document and re-renders on Refresh"
       ],
-      "automated_evidence": [
-        "npm test (2026-05-08): src/renderer/components/DocumentList.test.tsx 2/2 passed (empty-state and populated-state)",
-        "rg \"from '(fs|path)'\" src/renderer (2026-05-08): no matches",
-        "Repair commit landed on this branch: d164b79 test(document-list): cover sidebar rendering states"
-      ],
-      "manual_evidence": [
-        "npm run dev (2026-05-08): showed the empty-state copy in the left sidebar before any import",
-        "after importing `data/sample-documents/*{.md,.txt}`, the sidebar DID NOT render one card per document"
-      ],
-      "testedAt": "2026-05-08",
-      "notes": "Renderer is clean of fs/path imports; layer boundary intact."
+      "automated_evidence": [],
+      "manual_evidence": [],
+      "testedAt": "",
+      "notes": "Carried from P1 -- verification spec preserved; evidence cleared for a fresh P2 pass. P1 left a manual-only regression where the sidebar did not re-render after import; confirm it is fixed in P2 before promoting."
     },
     {
       "id": "question-panel",
       "priority": 3,
       "name": "Question Panel",
       "description": "Bottom input bar accepts questions and submits via IPC",
-      "status": "blocked",
+      "status": "not_started",
       "automated_verification": [
-        "QuestionPanel renders a text input plus an Ask button (server-rendered HTML test)",
-        "submitQuestion helper trims input, blocks empty/concurrent submissions, and forwards via the provided onAsk callback",
-        "rg \"ASK_QUESTION|qa:ask\" src/preload src/renderer src/shared confirms the channel name flows through IPC_CHANNELS rather than raw string literals in the renderer"
+        "npm test -- src/renderer/components/QuestionPanel.test.tsx confirms QuestionPanel renders a text input plus an Ask button and that submitQuestion trims input, blocks empty/concurrent submissions, and forwards via the provided onAsk callback",
+        "rg \"ASK_QUESTION|qa:ask\" src/preload src/renderer src/shared confirms the channel name flows through IPC_CHANNELS rather than raw string literals in the renderer",
+        "npm run check passes"
       ],
       "manual_verification_steps": [
         "npm run dev shows the input and Ask button in the right panel",
         "pressing Enter and clicking Ask both submit the same trimmed question and update the visible answer/history",
-        "no console errors appear during a Q&A flow"
+        "no console errors appear during a Q&A flow (in particular, no 'Cannot read properties of undefined (reading qa)' from the preload bridge)"
       ],
-      "automated_evidence": [
-        "npm test (2026-05-08): src/renderer/components/QuestionPanel.test.tsx 4/4 passed (input render, submit helper, trim/empty guard, concurrent submit guard)",
-        "rg \"ASK_QUESTION|qa:ask\" src/preload src/renderer src/shared (2026-05-08): matches only in src/preload/preload.ts (uses IPC_CHANNELS.ASK_QUESTION) and src/shared/types.ts (constant definition); no raw literals in src/renderer",
-        "Repair commits landed on this branch: 23b5509 fix(question-panel): verify ask submission flow; b0258ea test(question-panel): assert rendered ask input; 75767f2 fix(question-panel): block overlapping ask submits"
-      ],
-      "manual_evidence": [
-        "npm run dev (2026-05-08): showed the input and Ask button in the right panel",
-        "pressing Enter and clicking Ask both DID NOT submit the same trimmed question and update the visible answer/history but `Question failed: Cannot read properties of undefined (reading 'qa')`",
-        "no console errors appeared during a Q&A flow"
-      ],
-      "testedAt": "2026-05-08",
-      "notes": "Channel name flows exclusively through IPC_CHANNELS; concurrent-submit guard now under test."
+      "automated_evidence": [],
+      "manual_evidence": [],
+      "testedAt": "",
+      "notes": "Carried from P1 -- verification spec preserved; evidence cleared for a fresh P2 pass. P1 left a manual-only regression where the preload bridge threw 'Cannot read properties of undefined (reading qa)'; confirm the qa namespace is exposed correctly in P2 before promoting."
     },
     {
       "id": "data-directory",
       "priority": 4,
       "name": "Data Directory",
       "description": "PersistenceService creates and manages userData/knowledge-base-data directory",
-      "status": "blocked",
+      "status": "not_started",
       "automated_verification": [
-        "PersistenceService creates dataDir, documentsDir, and indexDir under the supplied root",
-        "ensureDirectories() can run twice without throwing",
-        "rg \"knowledge-base-data|mkdirSync\\(\" src confirms managed directory creation stays in PersistenceService"
+        "npm test -- src/services/persistence-service.test.ts confirms PersistenceService creates dataDir, documentsDir, and indexDir under the supplied root and that ensureDirectories() can run twice without throwing",
+        "rg \"knowledge-base-data|mkdirSync\\(\" src confirms the literal 'knowledge-base-data' only appears where main.ts passes it to PersistenceService, and mkdirSync is confined to PersistenceService and test fixtures",
+        "npm run check passes"
       ],
       "manual_verification_steps": [
-        "after first npm run dev on a clean profile, knowledge-base-data/ exists under app.getPath('userData') with documents/ and index/ subfolders",
+        "after first npm run dev on a clean profile, knowledge-base-data/ exists under app.getPath('userData') with documents/ and index/ subfolders (path can be confirmed via the renderer DevTools by running require('electron').remote.app.getPath('userData') is not exposed -- instead check the OS-specific path: Linux ~/.config/<app>, macOS ~/Library/Application Support/<app>, Windows %APPDATA%/<app>)",
         "a second npm run dev does not throw on the existing directories"
       ],
-      "automated_evidence": [
-        "npm test (2026-05-08): src/services/persistence-service.test.ts 2/2 passed (creates dataDir/documentsDir/indexDir; idempotent on re-run)",
-        "rg \"knowledge-base-data|mkdirSync\\(\" src (2026-05-08): the literal 'knowledge-base-data' appears once in src/main/main.ts where it is passed to PersistenceService; mkdirSync is confined to src/services/persistence-service.ts and to test fixtures",
-        "Repair commit landed on this branch: c8c5b9d test(data-directory): cover idempotent directory setup"
+      "automated_evidence": [],
+      "manual_evidence": [],
+      "testedAt": "",
+      "notes": "Carried from P1 -- verification spec preserved; evidence cleared for a fresh P2 pass. P1 manual evidence noted confusion about where app.getPath('userData') resolves; the manual step now lists the per-OS path so the human can locate it without source-diving."
+    },
+    {
+      "id": "document-import",
+      "priority": 5,
+      "name": "Document Import",
+      "description": "Users can import .txt and .md files via ImportPanel with file picker",
+      "status": "not_started",
+      "automated_verification": [
+        "npm test -- src/services/document-service.test.ts confirms importDocument copies the source into documents/, stores extracted text under content/<id>.txt, and appends to documents-meta.json",
+        "DocumentService.isSupportedDocument accepts .md, .markdown, .txt, .text and rejects unsupported extensions (covered by document-service.test.ts)",
+        "rg \"IMPORT_DOCUMENT|documents:import\" src/preload src/renderer src/shared confirms the channel name flows through IPC_CHANNELS rather than raw string literals in the renderer",
+        "rg \"from '(fs|path)'\" src/renderer returns no matches (renderer does no filesystem work)",
+        "npm run check passes"
       ],
-      "manual_evidence": [
-        "after first npm run dev on a clean profile, I didn't know where's `app.getPath('userData')` and thus didn't know if knowledge-base-data/ exists under app.getPath('userData') with documents/ and index/ subfolders",
-        "I can't verify if a second npm run dev does not throw on the existing directories"
+      "manual_verification_steps": [
+        "npm run dev shows the sidebar 'Import document' button enabled with no document selected",
+        "clicking 'Import document' opens an OS file picker scoped to .md, .markdown, .txt, .text",
+        "selecting a .md or .txt file adds one card to the document list and selects the new document",
+        "the new document's detail view shows its filename, import timestamp, size, and full text content",
+        "no console errors appear during the import flow"
       ],
-      "testedAt": "2026-05-08",
-      "notes": "Directory ownership stays inside PersistenceService; main.ts only supplies the root."
+      "automated_evidence": [],
+      "manual_evidence": [],
+      "testedAt": "",
+      "notes": "Renderer triggers a hidden <input type=\"file\"> in App.tsx (importInputRef) and forwards file.path through window.knowledgeBase.documents.import. The scanFolder helper on DocumentService is implemented and tested but is not yet wired to an IPC channel; it is out of scope for this feature."
+    },
+    {
+      "id": "document-detail",
+      "priority": 6,
+      "name": "Document Detail with Content",
+      "description": "DocumentDetail shows full document content, metadata, and supports document deletion via the documents:content / documents:delete channels",
+      "status": "not_started",
+      "automated_verification": [
+        "npm test -- src/services/document-service.test.ts confirms getDocumentContent returns the stored text for an imported document",
+        "npm test -- src/services/document-service.test.ts confirms deleteDocument removes the stored source copy, content/<id>.txt, chunks/<id>.json, and the document's entry in index-meta.json",
+        "rg \"GET_DOCUMENT_CONTENT|documents:content\" src/preload src/renderer src/shared confirms the new channel flows through IPC_CHANNELS rather than raw string literals in the renderer",
+        "rg \"DELETE_DOCUMENT|documents:delete\" src/preload src/renderer src/shared confirms the delete channel flows through IPC_CHANNELS rather than raw string literals in the renderer",
+        "npm run check passes"
+      ],
+      "manual_verification_steps": [
+        "npm run dev: selecting a document in the left sidebar renders DocumentDetail with title, filename, imported timestamp, size, status, and the full text content in the right pane",
+        "the 'Show chunks' toggle hides and re-shows the indexed chunks for the document",
+        "clicking 'Index document' transitions the document toward 'indexed' and the chunk count updates after refresh",
+        "after triggering a delete from the renderer console (window.knowledgeBase.documents.delete(<id>) followed by Refresh), the document disappears from the sidebar and DocumentDetail returns to the empty-state pane",
+        "no console errors appear during the content / delete flow"
+      ],
+      "automated_evidence": [],
+      "manual_evidence": [],
+      "testedAt": "",
+      "notes": "The renderer exposes content viewing today; a UI 'Delete' button is not yet wired to documents.delete -- the backend channel is implemented and tested. The Project 01 'document-list' bug (sidebar not re-rendering after import) is the regression to watch when validating this feature manually."
+    },
+    {
+      "id": "basic-persistence",
+      "priority": 7,
+      "name": "Basic Persistence",
+      "description": "Imported documents persist across app restarts via filesystem storage and reload on startup",
+      "status": "not_started",
+      "automated_verification": [
+        "npm test -- src/services/persistence-service.test.ts confirms ensureDirectories() creates dataDir/documents/index and is idempotent on re-run",
+        "npm test -- src/services/document-service.test.ts confirms listDocuments() returns the documents-meta.json contents written by importDocument",
+        "rg \"useEffect\\(\\s*\\(\\)\\s*=>\\s*\\{[^}]*refreshWorkspace\" src/renderer/App.tsx confirms App.tsx triggers a mount-time refresh that loads documents, status, and Q&A history",
+        "rg \"knowledge-base-data|mkdirSync\\(\" src confirms managed directory creation stays in PersistenceService",
+        "npm run check passes"
+      ],
+      "manual_verification_steps": [
+        "with a clean user-data profile, npm run dev creates knowledge-base-data/, knowledge-base-data/documents/, and knowledge-base-data/index/ under app.getPath('userData')",
+        "import one .md file via the sidebar 'Import document' button and confirm knowledge-base-data/documents/<storedFilename>, knowledge-base-data/content/<id>.txt, and knowledge-base-data/documents-meta.json all exist on disk",
+        "close the window and re-launch with npm run dev: the previously imported document appears in the sidebar without any user action",
+        "a second npm run dev does not throw on the existing directories (ensureDirectories is idempotent)"
+      ],
+      "automated_evidence": [],
+      "manual_evidence": [],
+      "testedAt": "",
+      "notes": "On-mount restore is driven by App.tsx's useEffect calling refreshWorkspace(), which fans out to documents.list, app.status, and qa.history. content/ and chunks/ are not created up front -- they are created on demand by writeJson / writeText."
     }
   ]
 }
