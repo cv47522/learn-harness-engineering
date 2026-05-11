@@ -5,8 +5,11 @@
   "rules": {
     "single_active_feature": true,
     "pass_requires_evidence": true,
+    "pass_requires_manual_evidence": true,
+    "headless_agent_max_status": "awaiting_manual_verification",
     "do_not_skip_verification": true,
-    "agents_do_not_run_npm_run_dev": true
+    "agents_do_not_run_npm_run_dev": true,
+    "end_of_session_sweep_required": true
   },
   "status_legend": {
     "not_started": "Work has not begun.",
