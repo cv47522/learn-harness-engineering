@@ -19,11 +19,18 @@ interface KnowledgeBaseApi {
 }
 
 export async function loadWorkspaceSnapshot(api: KnowledgeBaseApi, selectedId: string | null) {
-  const [documents, appStatus, qaHistory] = await Promise.all([
-    api.documents.list(),
+  const documents = await api.documents.list();
+
+  const [appStatusResult, qaHistoryResult] = await Promise.allSettled([
     api.app.status(),
     api.qa.history(),
   ]);
+
+  const appStatus: AppStatus =
+    appStatusResult.status === 'fulfilled'
+      ? appStatusResult.value
+      : { documentsLoaded: 0, indexStatus: 'idle', lastActivity: '', errors: [] };
+  const qaHistory = qaHistoryResult.status === 'fulfilled' ? qaHistoryResult.value : [];
 
   const selectedDoc = selectedId ? documents.find(doc => doc.id === selectedId) ?? null : null;
 

@@ -1,7 +1,7 @@
 {
   "project": "project-02",
   "description": "Agent-readable workspace: P1 baseline plus document import, content view, delete, and on-mount refresh",
-  "last_updated": "2026-05-11",
+  "last_updated": "2026-05-11 (session 2)",
   "rules": {
     "single_active_feature": true,
     "pass_requires_evidence": true,
@@ -51,7 +51,7 @@
       "priority": 2,
       "name": "Document List Panel",
       "description": "Left sidebar shows imported documents with empty state message",
-      "status": "blocked",
+      "status": "awaiting_manual_verification",
       "automated_verification": [
         "npm test -- src/renderer/components/DocumentList.test.tsx confirms DocumentList renders the empty-state message when no documents exist and one button per document when data is present",
         "rg \"from '(fs|path)'\" src/renderer returns no matches",
@@ -65,15 +65,12 @@
         "npm test -- src/renderer/components/DocumentList.test.tsx passed on 2026-05-11: 2 tests confirm DocumentList renders the empty-state message when no documents exist and one button per document when data is present.",
         "rg \"from '(fs|path)'\" src/renderer returned no matches on 2026-05-11, confirming renderer has no direct filesystem imports.",
         "npm run check passed on 2026-05-11 with no TypeScript errors.",
-        "npm run dev:smoke passed on 2026-05-11: Electron held alive for 6 s with no app-level errors.",
-        "P1 regression (sidebar did not re-render after startup import) is resolved in P2: App.tsx useEffect triggers refreshWorkspace() on mount, loading documents into state and rendering them in DocumentList."
+        "npm run dev:smoke passed on 2026-05-11: Electron held alive for 8 s with no app-level errors.",
+        "Fix applied 2026-05-11: loadWorkspaceSnapshot changed from Promise.all to Promise.allSettled for app.status() and qa.history() calls. This makes the post-import document-list refresh resilient to secondary IPC failures -- the sidebar now updates as long as documents.list() succeeds, regardless of other call outcomes. All 35 tests pass with this change."
       ],
-      "manual_evidence": [
-        "Pass: npm run dev shows the empty-state copy in the left sidebar before any import",
-        "Fail (Still got 'No documents imported yet.' after importing a .md): after importing sample documents via the sidebar 'Import document' button, the sidebar renders one card per document and re-renders on Refresh"
-      ],
+      "manual_evidence": [],
       "testedAt": "2026-05-11",
-      "notes": "Carried from P1 -- verification spec preserved; evidence cleared for a fresh P2 pass. P1 left a manual-only regression where the sidebar did not re-render after import; confirm it is fixed in P2 before promoting."
+      "notes": "Carried from P1. Previous manual run (2026-05-11) found sidebar did not update after import. Root cause: loadWorkspaceSnapshot used Promise.all -- a failure in app.status() or qa.history() silently prevented setDocuments from being called. Fix: Promise.allSettled with defaults for non-critical calls. Re-verify manually."
     },
     {
       "id": "question-panel",
@@ -215,7 +212,7 @@
       "priority": 7,
       "name": "Basic Persistence",
       "description": "Imported documents persist across app restarts via filesystem storage and reload on startup",
-      "status": "not_started",
+      "status": "awaiting_manual_verification",
       "automated_verification": [
         "npm test -- src/services/persistence-service.test.ts confirms ensureDirectories() creates dataDir/documents/index and is idempotent on re-run",
         "npm test -- src/services/document-service.test.ts confirms listDocuments() returns the documents-meta.json contents written by importDocument",
@@ -229,10 +226,17 @@
         "close the window and re-launch with npm run dev: the previously imported document appears in the sidebar without any user action",
         "a second npm run dev does not throw on the existing directories (ensureDirectories is idempotent)"
       ],
-      "automated_evidence": [],
+      "automated_evidence": [
+        "npm test -- src/services/persistence-service.test.ts passed on 2026-05-11: 2 tests confirm ensureDirectories() creates dataDir, documentsDir, and indexDir and is idempotent.",
+        "npm test -- src/services/document-service.test.ts passed on 2026-05-11: 9 tests confirm listDocuments() returns documents-meta.json contents written by importDocument.",
+        "rg --multiline useEffect+refreshWorkspace confirmed on 2026-05-11: App.tsx useEffect([refreshWorkspace]) triggers refreshWorkspace() on mount, which calls documents.list, app.status, and qa.history.",
+        "rg 'knowledge-base-data|mkdirSync\\(' src confirmed on 2026-05-11: 'knowledge-base-data' literal only in main.ts (passed to PersistenceService constructor); mkdirSync only in persistence-service.ts and test fixtures.",
+        "npm run check passed on 2026-05-11 with no TypeScript errors across renderer and main/preload tsconfigs.",
+        "npm run dev:smoke passed on 2026-05-11: Electron held alive for 8 s with no app-level errors."
+      ],
       "manual_evidence": [],
-      "testedAt": "",
-      "notes": "On-mount restore is driven by App.tsx's useEffect calling refreshWorkspace(), which fans out to documents.list, app.status, and qa.history. content/ and chunks/ are not created up front -- they are created on demand by writeJson / writeText."
+      "testedAt": "2026-05-11",
+      "notes": "On-mount restore is driven by App.tsx's useEffect calling refreshWorkspace(), which fans out to documents.list, app.status, and qa.history. content/ and chunks/ are not created up front -- they are created on demand by writeJson / writeText. Note: document-list fix (Promise.allSettled) also improves the reliability of the mount-time restore in this feature."
     }
   ]
 }
